@@ -139,26 +139,28 @@ mod test {
             .trim()
             .lines()
             .fold((50isize, 0usize), |(pos, total), line| {
-                let mut dist = line[1..].parse::<isize>().expect("Cannot parse integer");
+                let dist = line[1..].parse::<usize>().expect("Cannot parse integer");
                 let sign = match &line[..1] {
                     "L" => -1isize,
                     "R" => 1isize,
                     _ => panic!("Invalid direction"),
                 };
-                assert!(dist >= 0isize, "Has to be positive");
-                let mut count = 0usize;
-                while dist >= 100 {
-                    count += 1;
-                    dist -= 100;
-                }
-                let newpos = ((pos + (dist * sign)) + 100) % 100;
-                if pos != 0
-                    && ((sign > 0 && newpos < pos) || (sign < 0 && newpos > pos) || newpos == 0)
-                {
-                    count += 1;
-                }
-                println!("{line}; {newpos}; {}", total + count);
-                (newpos, total + count)
+                let (rounds, dist) = (dist / 100, dist % 100);
+                let newpos = ((pos + ((dist as isize) * sign)) + 100) % 100;
+                (
+                    newpos,
+                    total
+                        + rounds
+                        + if pos != 0
+                            && ((sign > 0 && newpos < pos)
+                                || (sign < 0 && newpos > pos)
+                                || newpos == 0)
+                        {
+                            1
+                        } else {
+                            0
+                        },
+                )
             })
             .1
     }
