@@ -1,6 +1,7 @@
 [workspace]
 resolver = "2"
 members = [
+"2019",
 "2022",
 "2023",
 "2024",
