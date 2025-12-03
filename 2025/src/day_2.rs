@@ -1,62 +1,42 @@
 #[cfg(test)]
 mod test {
+    use itertools::Itertools;
+
     fn part_1(input: &str) -> usize {
-        /*!
-        For a number to have twice repeated string of digits when written in
-        base 10, it should have the form: n = k * (1 + pow(10, d_k)); where k is
-        another integer usually smaller than n, and d_k s the number of digits
-        in k. Also the number of digits in k is half that of the number of
-        digits in n.
-
-        Using this, given 'n' we can compute approximate k and vice versa.
-        */
-
-        fn calc_k(n: usize, is_lo: bool) -> usize {
-            let x = n as f64;
-            let n_digits = (x.log10() + 1.).floor();
-            if is_lo {
-                (x / (1.0 + 10.0f64.powf((n_digits / 2.0).ceil()))).floor() as usize
-            } else {
-                (x / (1.0 + 10.0f64.powf((n_digits / 2.0).floor()))).ceil() as usize
-            }
-        }
-
-        fn calc_n(k: usize) -> usize {
-            k * (1 + 10usize.pow(((k as f64).log10() + 1.).floor() as u32))
-        }
-
         input
             .trim()
             .split(',')
-            .map(|range| {
-                let range = range.trim();
-                let mut nums = range
-                    .split('-')
-                    .map(|nstr| nstr.trim().parse::<usize>().expect("Cannot parse integer"));
-                let nlo = nums.next().expect("Cannot parse range");
-                let nhi = nums.next().expect("Cannot parse range");
-                assert_eq!(nums.next(), None, "Expecting exactly two integers");
-                let klo = calc_k(nlo, true);
-                let khi = calc_k(nhi, false);
-                (klo..=khi)
-                    .map(|k| calc_n(k))
-                    .filter(|n| *n >= nlo && *n <= nhi)
-                    .sum::<usize>()
-            })
-            .sum()
-    }
-
-    fn part_2(input: &str) -> usize {
-        let mut vals: Vec<usize> = input
-            .trim()
-            .split(',')
-            .map(|range| range.trim())
             .flat_map(|range| {
+                let range = range.trim();
                 let mut nums = range
                     .split('-')
                     .map(|nstr| nstr.trim().parse::<usize>().expect("Cannot parse integer"));
                 let lo = nums.next().expect("Cannot parse range");
                 let hi = nums.next().expect("Cannot parse range");
+                assert_eq!(nums.next(), None, "Expecting exactly two integers");
+                let ndhi = ((hi as f64).log10() + 1.).floor() as usize;
+                let period = ndhi / 2;
+                let pattern = 10usize.pow(period as u32) + 1;
+                let dmin = ((lo / pattern) + if lo % pattern == 0 { 0 } else { 1 })
+                    .max(10usize.pow(period as u32 - 1));
+                let dmax = (hi / pattern).min(10usize.pow(period as u32) - 1);
+                (dmin..=dmax).map(move |d| d * pattern)
+            })
+            .sum()
+    }
+
+    fn part_2(input: &str) -> usize {
+        input
+            .trim()
+            .split(',')
+            .flat_map(|range| {
+                let range = range.trim();
+                let mut nums = range
+                    .split('-')
+                    .map(|nstr| nstr.trim().parse::<usize>().expect("Cannot parse integer"));
+                let lo = nums.next().expect("Cannot parse range");
+                let hi = nums.next().expect("Cannot parse range");
+                assert_eq!(nums.next(), None, "Expecting exactly two integers");
                 let ndhi = ((hi as f64).log10() + 1.).floor() as usize;
                 let period_max = ndhi / 2;
                 (1..=period_max).flat_map(move |period| {
@@ -71,10 +51,8 @@ mod test {
                     })
                 })
             })
-            .collect();
-        vals.sort();
-        vals.dedup();
-        vals.iter().sum()
+            .unique()
+            .sum()
     }
 
     #[test]
