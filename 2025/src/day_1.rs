@@ -75,8 +75,6 @@ Because the dial points at 0 a total of three times during this process, the pas
 
 Analyze the rotations in your attached document. What's the actual password to open the door?
 
-Your puzzle answer was 1123.
-
 --- Part Two ---
 
 You're sure that's the right password, but the door won't open. You knock, but nobody answers. You build a
