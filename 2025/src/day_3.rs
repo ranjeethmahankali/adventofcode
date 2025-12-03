@@ -83,19 +83,14 @@ mod test {
     fn best_joltage(bank: &[u8], n_batteries: usize) -> usize {
         (0..n_batteries)
             .fold((0usize, 0usize), |(total, n_skip), bi| {
-                let (ibest, best) = bank
+                let (best, std::cmp::Reverse(ibest)) = bank
                     .iter()
                     .enumerate()
                     .take(bank.len() + 1 + bi - n_batteries)
                     .skip(n_skip)
-                    .map(|(i, b)| (i, (b - b'0') as usize))
+                    .map(|(i, b)| ((b - b'0') as usize, std::cmp::Reverse(i)))
                     // We bias the comparison to left to maximize candidates for future searches.
-                    .max_by(|(_, a), (_, b)| match a.cmp(b) {
-                        std::cmp::Ordering::Less => std::cmp::Ordering::Less,
-                        std::cmp::Ordering::Equal | std::cmp::Ordering::Greater => {
-                            std::cmp::Ordering::Greater
-                        }
-                    })
+                    .max()
                     .expect("Cannot find max");
                 (total * 10 + best, ibest + 1)
             })
