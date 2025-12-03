@@ -81,22 +81,20 @@ What is the new total output joltage?
 mod test {
 
     fn best_joltage(bank: &[u8], n_batteries: usize) -> usize {
-        use std::cmp::Ordering::*;
-        let count = bank.len();
         (0..n_batteries)
             .fold((0usize, 0usize), |(total, n_skip), bi| {
                 let (ibest, best) = bank
                     .iter()
                     .enumerate()
-                    .take(count + 1 + bi - n_batteries)
+                    .take(bank.len() + 1 + bi - n_batteries)
                     .skip(n_skip)
                     .map(|(i, b)| (i, (b - b'0') as usize))
-                    // We bias the comparison to prefer the earlier element when
-                    // they're equal. This maximizes the options for future
-                    // battery choices, and helps us find the true maximum.
+                    // We bias the comparison to left to maximize candidates for future searches.
                     .max_by(|(_, a), (_, b)| match a.cmp(b) {
-                        Less => Less,
-                        Equal | Greater => Greater,
+                        std::cmp::Ordering::Less => std::cmp::Ordering::Less,
+                        std::cmp::Ordering::Equal | std::cmp::Ordering::Greater => {
+                            std::cmp::Ordering::Greater
+                        }
                     })
                     .expect("Cannot find max");
                 (total * 10 + best, ibest + 1)
