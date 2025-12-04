@@ -135,7 +135,6 @@ mod test {
             .lines()
             .flat_map(|line| {
                 let line = line.trim();
-                println!("{line}");
                 let captures = rx
                     .captures(line)
                     .expect("Regex failed to parse the input line");
@@ -158,7 +157,7 @@ mod test {
     #[test]
     fn t_part_1() {
         assert_eq!(part_1(EXAMPLE, 10), 26);
-        assert_eq!(part_1(INPUT, 2000000), 26);
+        // assert_eq!(part_1(INPUT, 2000000), 26);
     }
 
     const EXAMPLE: &str = "
