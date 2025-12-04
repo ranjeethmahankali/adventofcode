@@ -198,30 +198,29 @@ mod test {
         let (has_top, has_bottom, has_left, has_right) =
             (row > 0, row + 1 < n_rows, col > 0, col + 1 < n_cols);
         [
-            pos.overflowing_sub(n_cols).0.overflowing_sub(1).0,
-            pos.overflowing_sub(n_cols).0,
-            pos.overflowing_sub(n_cols).0.overflowing_add(1).0,
-            pos.overflowing_sub(1).0,
-            pos.overflowing_add(1).0,
-            pos.overflowing_add(n_cols).0.overflowing_sub(1).0,
-            pos.overflowing_add(n_cols).0,
-            pos.overflowing_add(n_cols).0.overflowing_add(1).0,
+            (
+                has_top && has_left,
+                pos.overflowing_sub(n_cols).0.overflowing_sub(1).0,
+            ),
+            (has_top, pos.overflowing_sub(n_cols).0),
+            (
+                has_top && has_right,
+                pos.overflowing_sub(n_cols).0.overflowing_add(1).0,
+            ),
+            (has_left, pos.overflowing_sub(1).0),
+            (has_right, pos.overflowing_add(1).0),
+            (
+                has_bottom && has_left,
+                pos.overflowing_add(n_cols).0.overflowing_sub(1).0,
+            ),
+            (has_bottom, pos.overflowing_add(n_cols).0),
+            (
+                has_bottom && has_right,
+                pos.overflowing_add(n_cols).0.overflowing_add(1).0,
+            ),
         ]
         .into_iter()
-        .zip(
-            [
-                has_top && has_left,
-                has_top,
-                has_top && has_right,
-                has_left,
-                has_right,
-                has_bottom && has_left,
-                has_bottom,
-                has_bottom && has_right,
-            ]
-            .into_iter(),
-        )
-        .filter_map(|(nb, flag)| if flag { Some(nb) } else { None })
+        .filter_map(|(flag, nb)| if flag { Some(nb) } else { None })
     }
 
     fn part_1(input: &str) -> usize {
