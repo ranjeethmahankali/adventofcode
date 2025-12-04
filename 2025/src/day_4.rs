@@ -200,23 +200,23 @@ mod test {
         [
             (
                 has_top && has_left,
-                pos.overflowing_sub(n_cols).0.overflowing_sub(1).0,
+                pos.wrapping_sub(n_cols).wrapping_sub(1),
             ),
-            (has_top, pos.overflowing_sub(n_cols).0),
+            (has_top, pos.wrapping_sub(n_cols)),
             (
                 has_top && has_right,
-                pos.overflowing_sub(n_cols).0.overflowing_add(1).0,
+                pos.wrapping_sub(n_cols).wrapping_add(1),
             ),
-            (has_left, pos.overflowing_sub(1).0),
-            (has_right, pos.overflowing_add(1).0),
+            (has_left, pos.wrapping_sub(1)),
+            (has_right, pos.wrapping_add(1)),
             (
                 has_bottom && has_left,
-                pos.overflowing_add(n_cols).0.overflowing_sub(1).0,
+                pos.wrapping_add(n_cols).wrapping_sub(1),
             ),
-            (has_bottom, pos.overflowing_add(n_cols).0),
+            (has_bottom, pos.wrapping_add(n_cols)),
             (
                 has_bottom && has_right,
-                pos.overflowing_add(n_cols).0.overflowing_add(1).0,
+                pos.wrapping_add(n_cols).wrapping_add(1),
             ),
         ]
         .into_iter()
