@@ -195,10 +195,8 @@ mod test {
 
     fn neighbors(pos: usize, (n_rows, n_cols): (usize, usize)) -> impl Iterator<Item = usize> {
         let (row, col) = (pos / n_cols, pos % n_cols);
-        let has_top = row > 0;
-        let has_bottom = row + 1 < n_rows;
-        let has_left = col > 0;
-        let has_right = col + 1 < n_cols;
+        let (has_top, has_bottom, has_left, has_right) =
+            (row > 0, row + 1 < n_rows, col > 0, col + 1 < n_cols);
         [
             pos.overflowing_sub(n_cols).0.overflowing_sub(1).0,
             pos.overflowing_sub(n_cols).0,
@@ -292,19 +290,6 @@ mod test {
     fn t_part_2() {
         assert_eq!(part_2(EXAMPLE), 43);
         assert_eq!(part_2(INPUT), 8936);
-    }
-
-    #[test]
-    fn t_bench() {
-        let before = std::time::Instant::now();
-        assert_eq!(part_1(EXAMPLE), 13);
-        assert_eq!(part_1(INPUT), 1428);
-        assert_eq!(part_2(EXAMPLE), 43);
-        assert_eq!(part_2(INPUT), 8936);
-        println!(
-            "Elapsed: {} us",
-            (std::time::Instant::now() - before).as_micros()
-        );
     }
 
     const EXAMPLE: &str = "
