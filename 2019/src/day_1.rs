@@ -89,7 +89,7 @@ mod test {
         assert_eq!(part_2("14"), 2);
         assert_eq!(part_2("1969"), 966);
         assert_eq!(part_2("100756"), 50346);
-        assert_eq!(part_2(INPUT), 50346);
+        assert_eq!(part_2(INPUT), 5139037);
     }
 
     const INPUT: &str = "
