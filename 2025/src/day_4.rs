@@ -200,14 +200,14 @@ mod test {
         let has_left = col > 0;
         let has_right = col + 1 < n_cols;
         [
-            pos.saturating_sub(n_cols).saturating_sub(1),
-            pos.saturating_sub(n_cols),
-            pos.saturating_sub(n_cols) + 1,
-            pos.saturating_sub(1),
-            pos + 1,
-            pos + n_cols.saturating_sub(1),
-            pos + n_cols,
-            pos + n_cols + 1,
+            pos.overflowing_sub(n_cols).0.overflowing_sub(1).0,
+            pos.overflowing_sub(n_cols).0,
+            pos.overflowing_sub(n_cols).0.overflowing_add(1).0,
+            pos.overflowing_sub(1).0,
+            pos.overflowing_add(1).0,
+            pos.overflowing_add(n_cols).0.overflowing_sub(1).0,
+            pos.overflowing_add(n_cols).0,
+            pos.overflowing_add(n_cols).0.overflowing_add(1).0,
         ]
         .into_iter()
         .zip(
