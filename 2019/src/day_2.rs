@@ -1,13 +1,9 @@
 #[cfg(test)]
 mod test {
-    fn part_1(input: &str, adjust: Option<(usize, usize)>) -> usize {
-        let mut prog: Box<[usize]> = input
-            .trim()
-            .split(',')
-            .map(|nstr| nstr.trim().parse::<usize>().expect("Cannot parse integer"))
-            .collect();
+
+    fn run_prog(mut prog: Box<[usize]>, args: Option<(usize, usize)>) -> usize {
         // Make the specified adjustments.
-        if let Some((a, b)) = adjust {
+        if let Some((a, b)) = args {
             prog[1] = a;
             prog[2] = b;
         }
@@ -24,6 +20,33 @@ mod test {
         prog[0]
     }
 
+    fn part_1(input: &str, adjust: Option<(usize, usize)>) -> usize {
+        run_prog(
+            input
+                .trim()
+                .split(',')
+                .map(|nstr| nstr.trim().parse::<usize>().expect("Cannot parse integer"))
+                .collect(),
+            adjust,
+        )
+    }
+
+    fn part_2(input: &str) -> usize {
+        let prog: Box<[usize]> = input
+            .trim()
+            .split(',')
+            .map(|nstr| nstr.trim().parse::<usize>().expect("Cannot parse integer"))
+            .collect();
+        for a in 0..=99 {
+            for b in 0..=99 {
+                if 19690720 == run_prog(prog.clone(), Some((a, b))) {
+                    return a * 100 + b;
+                }
+            }
+        }
+        panic!("Can't find a solution")
+    }
+
     #[test]
     fn t_part_1() {
         assert_eq!(part_1(EXAMPLE, None), 3500);
@@ -32,6 +55,11 @@ mod test {
         assert_eq!(part_1("2,4,4,5,99,0", None), 2);
         assert_eq!(part_1("1,1,1,4,99,5,6,0,99", None), 30);
         assert_eq!(part_1(INPUT, Some((12, 2))), 2842648);
+    }
+
+    #[test]
+    fn t_perf() {
+        assert_eq!(part_2(INPUT), 9074);
     }
 
     const EXAMPLE: &str = "1,9,10,3,2,3,11,0,99,30,40,50";
