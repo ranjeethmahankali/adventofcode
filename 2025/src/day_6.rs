@@ -54,81 +54,55 @@ mod test {
             .trim()
             .rsplit_once("\n")
             .expect("Cannot split the last line");
-        let mut ops = ops_str
+        let mut line_iters = nums_str
+            .trim()
+            .lines()
+            .map(|line| line.as_bytes().iter())
+            .collect::<Box<[_]>>();
+        ops_str
             .trim()
             .split_ascii_whitespace()
             .map(|op| match op.trim() {
                 "*" => Op::Multiply,
                 "+" => Op::Add,
                 _ => panic!("Unrecognized op"),
-            });
-        // let mut line_iters = nums_str
-        //     .trim()
-        //     .lines()
-        //     .map(|line| line.as_bytes().iter())
-        //     .collect::<Vec<_>>();
-        // ops.fold(0usize, |total, op| {
-
-        // });
-        let lines = nums_str
-            .trim()
-            .lines()
-            .map(|line| line.as_bytes())
-            .collect::<Vec<&[u8]>>();
-        let cols = lines
-            .iter()
-            .map(|line| line.len())
-            .max()
-            .expect("Cannto compute the number of columns");
-        let mut nums: Vec<usize> = Vec::new();
-        let mut total = 0usize;
-        for col in 0..cols {
-            if let Some(num) = lines
-                .iter()
-                .map(|line| line.get(col).copied().unwrap_or(b' '))
-                .fold(None, |num_opt: Option<usize>, digit| match digit {
-                    b' ' => num_opt,
-                    digit => match num_opt {
-                        Some(n) => Some(n * 10 + (digit - b'0') as usize),
-                        None => Some((digit - b'0') as usize),
-                    },
-                })
-            {
-                nums.push(num);
-            } else {
-                total += match ops.next() {
-                    Some(op) => match op {
-                        Op::Add => nums.drain(..).reduce(|a, b| a + b),
-                        Op::Multiply => nums.drain(..).reduce(|a, b| a * b),
-                    },
-                    None => panic!("Operation expected, not found"),
+            })
+            .fold(0usize, |total, op| {
+                let mut out = match op {
+                    Op::Add => 0usize,
+                    Op::Multiply => 1usize,
+                };
+                while let Some(num) = line_iters
+                    .iter_mut()
+                    .map(|liter| liter.next().copied().unwrap_or(b' '))
+                    .fold(None, |num_opt: Option<usize>, digit| match digit {
+                        b' ' => num_opt,
+                        digit => match num_opt {
+                            Some(n) => Some(n * 10 + (digit - b'0') as usize),
+                            None => Some((digit - b'0') as usize),
+                        },
+                    })
+                {
+                    match op {
+                        Op::Add => out += num,
+                        Op::Multiply => out *= num,
+                    }
                 }
-                .expect("Unable to compute the result");
-            }
-        }
-        if !nums.is_empty() {
-            total += match ops.next() {
-                Some(op) => match op {
-                    Op::Add => nums.drain(..).reduce(|a, b| a + b),
-                    Op::Multiply => nums.drain(..).reduce(|a, b| a * b),
-                },
-                None => panic!("Operation expected, not found"),
-            }
-            .expect("Unable to compute the result");
-        }
-        total
+                total + out
+            })
     }
 
     #[test]
-    fn t_part_1() {
+    fn t_2025_day_6() {
+        let before = std::time::Instant::now();
         assert_eq!(part_1(EXAMPLE), 4277556);
         assert_eq!(part_1(INPUT), 4771265398012);
-    }
-
-    #[test]
-    fn t_part_2() {
         assert_eq!(part_2(EXAMPLE), 3263827);
         assert_eq!(part_2(INPUT), 10695785245101);
+        println!(
+            "Elapsed {} us",
+            (std::time::Instant::now() - before).as_micros()
+        );
     }
 
     const EXAMPLE: &str = "
