@@ -1,30 +1,21 @@
 #[cfg(test)]
 mod test {
-    fn parse_input(input: &str) -> (Box<[(usize, usize)]>, Box<[usize]>) {
+    fn parse_input(input: &str) -> (Box<[usize]>, Box<[usize]>) {
         let (ranges, nums) = input
             .trim()
             .split_once("\n\n")
             .expect("Unable to split input into ranges and ids");
-        (
-            ranges
-                .trim()
-                .lines()
-                .map(|line| {
-                    let (lstr, rstr) = line.split_once("-").expect("Cannot parse range");
-                    (
-                        lstr.parse::<usize>().expect("Cannot parse integer"),
-                        rstr.parse::<usize>().expect("Cannot parse integer"),
-                    )
-                })
-                .collect(),
-            nums.trim()
-                .lines()
-                .map(|num| num.parse::<usize>().expect("Cannot parse integer"))
-                .collect(),
-        )
-    }
-
-    fn merge_ranges(ranges: Box<[(usize, usize)]>) -> Box<[usize]> {
+        let ranges: Box<[(usize, usize)]> = ranges
+            .trim()
+            .lines()
+            .map(|line| {
+                let (lstr, rstr) = line.split_once("-").expect("Cannot parse range");
+                (
+                    lstr.parse::<usize>().expect("Cannot parse integer"),
+                    rstr.parse::<usize>().expect("Cannot parse integer"),
+                )
+            })
+            .collect();
         let n_ranges = ranges.len();
         let mut bounds: Box<[(usize, usize, bool)]> = ranges
             .iter()
@@ -65,12 +56,17 @@ mod test {
                 }
             }
         }
-        combined.into_boxed_slice()
+        (
+            combined.into_boxed_slice(),
+            nums.trim()
+                .lines()
+                .map(|num| num.parse::<usize>().expect("Cannot parse integer"))
+                .collect(),
+        )
     }
 
     fn solve(input: &str) -> (usize, usize) {
         let (ranges, nums) = parse_input(input);
-        let ranges = merge_ranges(ranges);
         let part_1 = nums
             .iter()
             .filter(|n| match ranges.binary_search(n) {
