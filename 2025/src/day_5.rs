@@ -1,7 +1,5 @@
 #[cfg(test)]
 mod test {
-    use std::collections::HashSet;
-
     fn parse_input(input: &str) -> (Box<[(usize, usize)]>, Box<[usize]>) {
         let (ranges, nums) = input
             .trim()
@@ -26,7 +24,7 @@ mod test {
         )
     }
 
-    fn combine_ranges(ranges: Box<[(usize, usize)]>) -> Box<[usize]> {
+    fn merge_ranges(ranges: Box<[(usize, usize)]>) -> Box<[usize]> {
         let n_ranges = ranges.len();
         let mut bounds: Box<[(usize, usize, bool)]> = ranges
             .iter()
@@ -38,11 +36,12 @@ mod test {
         bounds.sort_by(|(aval, ai, aflag), (bval, bi, bflag)| {
             (aval, ai, std::cmp::Reverse(aflag)).cmp(&(bval, bi, std::cmp::Reverse(bflag)))
         });
-        let mut active = HashSet::<usize>::with_capacity(n_ranges);
+        let mut n_active = 0usize;
+        let mut active = vec![false; n_ranges].into_boxed_slice();
         let mut combined = Vec::<usize>::with_capacity(n_ranges);
         for (val, i, starting) in bounds {
             if starting {
-                if active.is_empty() {
+                if n_active == 0 {
                     if let Some(last) = combined.last().copied()
                         && last == val
                     {
@@ -54,10 +53,15 @@ mod test {
                         combined.push(val);
                     }
                 }
-                active.insert(i);
+                active[i] = true;
+                n_active += 1;
             } else {
-                if active.remove(&i) && active.is_empty() {
-                    combined.push(val);
+                let removed = std::mem::replace(&mut active[i], false);
+                if removed {
+                    n_active -= 1;
+                    if n_active == 0 {
+                        combined.push(val);
+                    }
                 }
             }
         }
@@ -66,7 +70,7 @@ mod test {
 
     fn solve(input: &str) -> (usize, usize) {
         let (ranges, nums) = parse_input(input);
-        let ranges = combine_ranges(ranges);
+        let ranges = merge_ranges(ranges);
         let part_1 = nums
             .iter()
             .filter(|n| match ranges.binary_search(n) {
