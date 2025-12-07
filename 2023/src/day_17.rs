@@ -132,8 +132,7 @@ mod test {
         let cols = input.find('\n').unwrap();
         let vals = input
             .lines()
-            .map(|l| l.chars().map(|c| c.to_digit(10).unwrap() as usize))
-            .flatten()
+            .flat_map(|l| l.chars().map(|c| c.to_digit(10).unwrap() as usize))
             .collect_vec();
         assert_eq!(vals.len() % cols, 0);
         let rows = vals.len() / cols;

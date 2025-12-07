@@ -76,7 +76,7 @@ mod test {
         for line in input.lines() {
             let mut digits: String = line
                 .chars()
-                .filter_map(|c| if c.is_digit(10) { Some(c) } else { None })
+                .filter_map(|c| if c.is_ascii_digit() { Some(c) } else { None })
                 .collect();
             let mut numstr: String = String::new();
             numstr.push(digits.chars().next().unwrap());
@@ -84,7 +84,7 @@ mod test {
             let num: usize = numstr.parse().unwrap();
             total += num;
         }
-        return total;
+        total
     }
 
     fn part_2(input: &str) -> usize {
@@ -116,37 +116,31 @@ mod test {
             let mut leftnum = 0usize;
             let mut rightnum = 0usize;
             for (numstr, num) in SPELLED {
-                match line.find(numstr) {
-                    Some(i) => {
-                        if i < leftpos || (i == 0 && leftnum == 0) {
-                            leftpos = i;
-                            leftnum = num;
-                        }
-                        if i > rightpos || (i == 0 && rightnum == 0) {
-                            rightpos = i;
-                            rightnum = num;
-                        }
+                if let Some(i) = line.find(numstr) {
+                    if i < leftpos || (i == 0 && leftnum == 0) {
+                        leftpos = i;
+                        leftnum = num;
                     }
-                    None => {}
+                    if i > rightpos || (i == 0 && rightnum == 0) {
+                        rightpos = i;
+                        rightnum = num;
+                    }
                 }
-                match line.rfind(numstr) {
-                    Some(i) => {
-                        if i < leftpos || (i == 0 && leftnum == 0) {
-                            leftpos = i;
-                            leftnum = num;
-                        }
-                        if i > rightpos || (i == 0 && rightnum == 0) {
-                            rightpos = i;
-                            rightnum = num;
-                        }
+                if let Some(i) = line.rfind(numstr) {
+                    if i < leftpos || (i == 0 && leftnum == 0) {
+                        leftpos = i;
+                        leftnum = num;
                     }
-                    None => {}
+                    if i > rightpos || (i == 0 && rightnum == 0) {
+                        rightpos = i;
+                        rightnum = num;
+                    }
                 }
             }
             let val = leftnum * 10 + rightnum;
             total += val;
         }
-        return total;
+        total
     }
 
     #[test]

@@ -244,7 +244,7 @@ mod test {
     }
 
     fn left(pos: usize, _rows: usize, cols: usize) -> Option<usize> {
-        if pos % cols > 0 {
+        if !pos.is_multiple_of(cols) {
             Some(pos - 1)
         } else {
             None
@@ -371,7 +371,7 @@ mod test {
             node = prev[node].unwrap();
             count += 1;
         }
-        return count / 2;
+        count / 2
     }
 
     fn part_2(input: &str) -> usize {

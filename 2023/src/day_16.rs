@@ -210,7 +210,7 @@ mod test {
                 _ => {}
             }
         }
-        return visited.iter().filter(|&v| v.iter().any(|f| *f)).count();
+        visited.iter().filter(|&v| v.iter().any(|f| *f)).count()
     }
 
     fn parse_tiles(input: &str) -> (Vec<Tile>, usize, usize) {
@@ -218,7 +218,7 @@ mod test {
         let cols = input.find('\n').unwrap();
         let tiles = input
             .lines()
-            .map(|l| {
+            .flat_map(|l| {
                 l.chars().map(|c| match c {
                     '.' => Space,
                     '/' => MirrorUp,
@@ -228,7 +228,6 @@ mod test {
                     _ => panic!("Unrecognized tile: {}", c),
                 })
             })
-            .flatten()
             .collect_vec();
         assert_eq!(tiles.len() % cols, 0);
         let rows = tiles.len() / cols;

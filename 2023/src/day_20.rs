@@ -1,5 +1,4 @@
-/*
-
+/*!
 --- Day 20: Pulse Propagation ---
 
 With your help, the Elves manage to find the right parts and fix all of the machines. Now, they just need to send
@@ -208,7 +207,7 @@ mod test {
         }
     }
 
-    fn parse_input(input: &str) -> (usize, Vec<Module>) {
+    fn parse_input(input: &str) -> (usize, Vec<Module<'_>>) {
         let input = input.trim();
         let (mut modules, mut indexmap) = input.lines().fold(
             (
@@ -219,7 +218,7 @@ mod test {
             ),
             |(mut modules, mut indexmap), line| {
                 let (name, _) = line
-                    .trim_start_matches(&['%', '&'])
+                    .trim_start_matches(['%', '&'])
                     .split_once(" -> ")
                     .unwrap();
                 indexmap.entry(name).or_insert(modules.len());
@@ -243,14 +242,14 @@ mod test {
         let mut outputs: Vec<usize> = Vec::new();
         for line in input.lines() {
             let (name, dststr) = line
-                .trim_start_matches(&['%', '&'])
+                .trim_start_matches(['%', '&'])
                 .split_once(" -> ")
                 .unwrap();
             let mi = indexmap[name];
             outputs.extend(
                 dststr
                     .split(", ")
-                    .filter_map(|dst| match indexmap.get(dst).clone() {
+                    .filter_map(|dst| match indexmap.get(dst) {
                         Some(mi) => Some(*mi),
                         None => {
                             modules.push(Output(dst));
@@ -260,28 +259,23 @@ mod test {
                     }),
             );
             for &di in &outputs {
-                match &mut modules[di] {
-                    Conjunction { inputs, .. } => {
-                        match inputs.iter_mut().find(|(i, _p)| i == &mi) {
-                            Some((_, p)) => *p = Low,
-                            None => inputs.push((mi, Low)),
-                        }
+                if let Conjunction { inputs, .. } = &mut modules[di] {
+                    match inputs.iter_mut().find(|(i, _p)| i == &mi) {
+                        Some((_, p)) => *p = Low,
+                        None => inputs.push((mi, Low)),
                     }
-                    _ => {}
                 }
             }
-            match modules[mi].outputs_mut() {
-                Some(dst) => dst.extend(outputs.drain(..)),
-                None => {}
+            if let Some(dst) = modules[mi].outputs_mut() {
+                dst.append(&mut outputs)
             }
         }
         let broadcaster_i = modules
             .iter()
             .position(|m| matches!(m, Broadcaster { .. }))
             .unwrap();
-        match modules[0].outputs_mut() {
-            Some(dst) => dst.push(broadcaster_i),
-            None => {}
+        if let Some(dst) = modules[0].outputs_mut() {
+            dst.push(broadcaster_i)
         }
         (broadcaster_i, modules)
     }
@@ -323,13 +317,12 @@ mod test {
                     Low => nlo += noutputs,
                     High => nhi += noutputs,
                 }
-                match modules[receiver].outputs() {
-                    Some(dst) => queue.extend(dst.iter().map(|dst| (*dst, receiver, pulse))),
-                    None => {}
+                if let Some(dst) = modules[receiver].outputs() {
+                    queue.extend(dst.iter().map(|dst| (*dst, receiver, pulse)))
                 }
             }
         }
-        return nlo * nhi;
+        nlo * nhi
     }
 
     #[allow(dead_code)]
@@ -373,9 +366,8 @@ mod test {
                     }
                     (Button { .. }, _) => continue,
                 };
-                match modules[receiver].outputs() {
-                    Some(dst) => queue.extend(dst.iter().map(|dst| (*dst, receiver, pulse))),
-                    None => {}
+                if let Some(dst) = modules[receiver].outputs() {
+                    queue.extend(dst.iter().map(|dst| (*dst, receiver, pulse)))
                 }
             }
             count += 1;

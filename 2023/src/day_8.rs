@@ -161,7 +161,7 @@ mod test {
             current = nodes[current][*n];
             count += 1;
         }
-        return count;
+        count
     }
 
     fn part_2(input: &str) -> usize {

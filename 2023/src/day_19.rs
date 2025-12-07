@@ -228,14 +228,14 @@ mod test {
                     let (passed, failed) = match op {
                         Op::Lesser => {
                             let newmax = usize::min(max, *rhs);
-                            let mut failed = props.clone();
+                            let mut failed = props;
                             props[*lhs] = (min, newmax);
                             failed[*lhs] = (newmax, max);
                             (props, failed)
                         }
                         Op::Greater => {
                             let newmin = usize::max(min, *rhs + 1);
-                            let mut failed = props.clone();
+                            let mut failed = props;
                             failed[*lhs] = (min, newmin);
                             props[*lhs] = (newmin, max);
                             (props, failed)
@@ -255,7 +255,7 @@ mod test {
                 Target::Reject => {}
             }
         }
-        return combinations;
+        combinations
     }
 
     #[test]

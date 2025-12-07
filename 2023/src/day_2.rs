@@ -134,7 +134,7 @@ mod test {
                 total += gi;
             }
         }
-        return total;
+        total
     }
 
     fn part_2(input: &str) -> usize {
@@ -161,10 +161,10 @@ mod test {
                     minset[color] = usize::max(count, minset[color]);
                 }
             }
-            let power = minset.iter().fold(1, |acc, v| acc * v);
+            let power = minset.iter().product::<usize>();
             total += power;
         }
-        return total;
+        total
     }
 
     #[test]

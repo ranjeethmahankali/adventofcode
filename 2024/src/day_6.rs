@@ -1,7 +1,5 @@
 #[cfg(test)]
 mod test {
-    use itertools::Itertools;
-
     #[derive(Copy, Clone, Eq, PartialEq)]
     enum Square {
         Empty,

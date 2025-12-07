@@ -48,7 +48,7 @@ mod test {
             }
         };
         cache.insert((record, current_run, runs), out);
-        return out;
+        out
     }
 
     fn part_1(input: &str) -> usize {
@@ -58,7 +58,7 @@ mod test {
             .map(|line| {
                 let (rec, numstr) = line.split_once(' ').unwrap();
                 count(
-                    &rec,
+                    rec,
                     0,
                     &numstr
                         .split(',')
@@ -77,12 +77,10 @@ mod test {
             .map(|line| {
                 let (rec, numstr) = line.split_once(' ').unwrap();
                 count(
-                    &std::iter::repeat(rec).take(5).join("?"),
+                    &std::iter::repeat_n(rec, 5).join("?"),
                     0,
-                    &std::iter::repeat(numstr)
-                        .take(5)
-                        .map(|nums| nums.split(',').map(|nstr| nstr.parse::<usize>().unwrap()))
-                        .flatten()
+                    &std::iter::repeat_n(numstr, 5)
+                        .flat_map(|nums| nums.split(',').map(|nstr| nstr.parse::<usize>().unwrap()))
                         .collect_vec(),
                     &mut HashMap::<(&str, usize, &[usize]), usize>::new(),
                 )

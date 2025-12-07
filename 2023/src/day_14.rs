@@ -110,7 +110,7 @@ mod test {
             let cols = input.find('\n').unwrap();
             let rows = input.lines().count();
             let mut bytes: Vec<u8> = Vec::with_capacity(input.len());
-            bytes.extend(input.lines().map(|l| l.as_bytes().iter()).flatten());
+            bytes.extend(input.lines().flat_map(|l| l.as_bytes().iter()));
             (rows, cols, bytes)
         };
         let mut stops: Vec<usize> = Vec::with_capacity(usize::max(rows, cols));
@@ -196,33 +196,29 @@ mod test {
                     _ => {}
                 }
             }
-            match history
+            if let Some((start, _prev)) = history
                 .chunks(input.len())
                 .enumerate()
                 .find(|(_i, prev)| prev == &input)
             {
-                Some((start, _prev)) => {
-                    // We detected a cycle that means the final state
-                    // after 1 billion cycles is already in the
-                    // history and can be accessed through modula
-                    // arithmetic.
-                    let begin =
-                        input.len() * (start - 1 + (1000000000 - start) % (iteration - start));
-                    let end = begin + input.len();
-                    let state = &history[begin..end];
-                    return state
-                        .iter()
-                        .enumerate()
-                        .map(|(i, c)| {
-                            if *c == b'O' {
-                                rows - (i / cols)
-                            } else {
-                                0usize
-                            }
-                        })
-                        .sum();
-                }
-                None => {}
+                // We detected a cycle that means the final state
+                // after 1 billion cycles is already in the
+                // history and can be accessed through modula
+                // arithmetic.
+                let begin = input.len() * (start - 1 + (1000000000 - start) % (iteration - start));
+                let end = begin + input.len();
+                let state = &history[begin..end];
+                return state
+                    .iter()
+                    .enumerate()
+                    .map(|(i, c)| {
+                        if *c == b'O' {
+                            rows - (i / cols)
+                        } else {
+                            0usize
+                        }
+                    })
+                    .sum();
             }
             history.extend(input.iter());
         }

@@ -168,7 +168,7 @@ mod test {
                 let (hstr, bidstr) = line.split_once(' ').unwrap();
                 let digits: Vec<_> = hstr
                     .chars()
-                    .map(|c| cardmap.get(&c).unwrap().clone())
+                    .map(|c| *cardmap.get(&c).unwrap())
                     .take(5)
                     .collect();
                 let unique = {
@@ -196,9 +196,9 @@ mod test {
             })
             .collect();
         handbids.sort_by(
-            |(ltype, ldigits, _), (rtype, rdigits, _)| match ltype.cmp(&rtype) {
+            |(ltype, ldigits, _), (rtype, rdigits, _)| match ltype.cmp(rtype) {
                 Less => Less,
-                Equal => ldigits.cmp(&rdigits),
+                Equal => ldigits.cmp(rdigits),
                 Greater => Greater,
             },
         );
@@ -222,7 +222,7 @@ mod test {
                 let (hstr, bidstr) = line.split_once(' ').unwrap();
                 let digits: Vec<_> = hstr
                     .chars()
-                    .map(|c| cardmap.get(&c).unwrap().clone())
+                    .map(|c| *cardmap.get(&c).unwrap())
                     .take(5)
                     .collect();
                 let (unique, njokers) = {
@@ -253,9 +253,9 @@ mod test {
             })
             .collect();
         handbids.sort_by(
-            |(ltype, ldigits, _), (rtype, rdigits, _)| match ltype.cmp(&rtype) {
+            |(ltype, ldigits, _), (rtype, rdigits, _)| match ltype.cmp(rtype) {
                 Less => Less,
-                Equal => ldigits.cmp(&rdigits),
+                Equal => ldigits.cmp(rdigits),
                 Greater => Greater,
             },
         );

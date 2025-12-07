@@ -138,7 +138,6 @@ mod test {
         fn parse_nums<'a>(line: &'a str) -> impl Iterator<Item = usize> + 'a {
             let (_, numstr) = line.split_once(':').unwrap();
             numstr
-                .trim()
                 .split_whitespace()
                 .map(|s| s.parse::<usize>().unwrap())
         }
@@ -158,7 +157,6 @@ mod test {
         fn parse_digits(line: &str) -> usize {
             let (_, numstr) = line.split_once(':').unwrap();
             numstr
-                .trim()
                 .split_whitespace()
                 .collect::<Vec<_>>()
                 .join("")

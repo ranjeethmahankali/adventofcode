@@ -103,16 +103,10 @@ mod test {
                     .lines()
                     .enumerate()
                     .find_map(|(row, line)| {
-                        match line.chars().enumerate().find_map(|(col, c)| {
-                            if c == 'S' {
-                                Some(col)
-                            } else {
-                                None
-                            }
-                        }) {
-                            Some(col) => Some(row * cols + col),
-                            None => None,
-                        }
+                        line.chars()
+                            .enumerate()
+                            .find_map(|(col, c)| if c == 'S' { Some(col) } else { None })
+                            .map(|col| row * cols + col)
                     })
                     .unwrap(),
             )

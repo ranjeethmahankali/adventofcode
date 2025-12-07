@@ -189,7 +189,7 @@ mod test {
             }
             idx += 1;
         }
-        return total;
+        total
     }
 
     #[test]

@@ -158,7 +158,7 @@ mod test {
                 }
             }
         }
-        return total;
+        total
     }
 
     fn part_2(input: &str) -> usize {
@@ -253,7 +253,7 @@ mod test {
                 }
             }
         }
-        return total;
+        total
     }
 
     #[test]

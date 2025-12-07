@@ -201,7 +201,7 @@ mod test {
             .map(|numstr| numstr.parse().unwrap())
             .collect();
         let lines: Vec<_> = lines.collect();
-        lines
+        *lines
             .split(|ln| ln.ends_with(" map:"))
             .map(|maplines| {
                 maplines
@@ -233,7 +233,6 @@ mod test {
             .iter()
             .min()
             .unwrap()
-            .clone()
     }
 
     fn part_2(input: &str) -> i64 {

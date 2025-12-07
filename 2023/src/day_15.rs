@@ -221,7 +221,7 @@ mod test {
             .trim()
             .split(&['\n', ','])
             .fold(vec![Vec::<(&str, usize)>::new(); 256], |mut boxes, step| {
-                let (label, power) = step.split_once(&['-', '=']).unwrap();
+                let (label, power) = step.split_once(['-', '=']).unwrap();
                 let b = boxes
                     .get_mut(
                         label
