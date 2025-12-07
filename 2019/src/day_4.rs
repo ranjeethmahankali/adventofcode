@@ -76,15 +76,8 @@ mod test {
                 let val = num[pos];
                 num[(pos + 1)..].fill(val);
             }
-            // TODO: Fold checking both criteria in one pass.
-            if num.windows(2).enumerate().any(|(i, pair)| {
-                pair[0] == pair[1]
-                    && (i == 0 || num[i - 1] != num[i])
-                    && (i == (num.len() - 2) || num[i + 2] != num[i + 1])
-            }) {
-                break Some((num, Criteria::Two));
-            } else if num.windows(2).any(|pair| pair[0] == pair[1]) {
-                break Some((num, Criteria::One));
+            if let Some(criteria) = check(&num) {
+                break Some((num, criteria));
             }
         }
     }
@@ -98,7 +91,9 @@ mod test {
             )
         };
         let mut num = lo.clone();
-        let (mut part_1, mut part_2) = if let Some(criteria) = check(&num) {
+        let (mut part_1, mut part_2) = if let Some(criteria) = check(&num)
+            && num.windows(2).all(|pair| pair[1] >= pair[0])
+        {
             match criteria {
                 Criteria::One => (1usize, 0usize),
                 Criteria::Two => (1usize, 1usize),
