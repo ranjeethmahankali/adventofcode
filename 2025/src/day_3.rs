@@ -33,7 +33,7 @@ You'll need to find the largest possible joltage each bank can produce. In the a
 
 * In 987654321111111, you can make the largest joltage possible, 98, by turning on the first two batteries.
 * In 811111111111119, you can make the largest joltage possible by turning on the batteries labeled 8 and 9,
- producing 89 jolts.
+  producing 89 jolts.
 * In 234234234234278, you can make 78 by turning on the last two batteries (marked 7 and 8).
 * In 818181911112111, the largest joltage you can produce is 92.
 
@@ -64,11 +64,11 @@ Consider again the example from before:
 Now, the joltages are much larger:
 
 * In 987654321111111, the largest joltage can be found by turning on everything except some 1s at the end to
- produce 987654321111.
+  produce 987654321111.
 * In the digit sequence 811111111111119, the largest joltage can be found by turning on everything except some
- 1s, producing 811111111119.
+  1s, producing 811111111119.
 * In 234234234234278, the largest joltage can be found by turning on everything except a 2 battery, a 3 battery, and
- another 2 battery near the start to produce 434234234278.
+  another 2 battery near the start to produce 434234234278.
 * In 818181911112111, the joltage 888911112111 is produced by turning on everything except some 1s near the front.
 
 The total output joltage is now much larger: 987654321111 + 811111111119 + 434234234278 + 888911112111 =
