@@ -1,9 +1,7 @@
 #[cfg(test)]
 mod test {
-    use std::collections::BinaryHeap;
-
-    fn parse(input: &str) -> Box<[(isize, isize, isize)]> {
-        input
+    fn solve(input: &str, part_1_conn: usize) -> (usize, usize) {
+        let boxes = input
             .trim()
             .lines()
             .map(|line| {
@@ -26,60 +24,7 @@ mod test {
                         .expect("Cannot parse integer"),
                 )
             })
-            .collect()
-    }
-
-    fn part_1(boxes: &[(isize, isize, isize)], conn: usize) -> usize {
-        let mut heap = BinaryHeap::<(usize, usize, usize)>::with_capacity(conn * 2);
-        for (i, (ix, iy, iz)) in boxes.iter().enumerate() {
-            for (j, (jx, jy, jz)) in boxes.iter().enumerate().skip(i + 1) {
-                match heap.peek().map(|(dsum, _, _)| *dsum) {
-                    Some(cutoff) => {
-                        let mut dsum = ((jx - ix).abs() as usize).pow(2);
-                        if dsum >= cutoff {
-                            continue;
-                        }
-                        dsum += ((jy - iy).abs() as usize).pow(2);
-                        if dsum >= cutoff {
-                            continue;
-                        }
-                        dsum += ((jz - iz).abs() as usize).pow(2);
-                        if dsum >= cutoff {
-                            continue;
-                        }
-                        heap.push((dsum, i, j));
-                    }
-                    None => {
-                        heap.push((
-                            ((jx - ix).abs() as usize).pow(2)
-                                + ((jy - iy).abs() as usize).pow(2)
-                                + ((jz - iz).abs() as usize).pow(2),
-                            i,
-                            j,
-                        ));
-                    }
-                }
-                while heap.len() > conn {
-                    heap.pop();
-                }
-            }
-        }
-        let dset = heap.drain().fold(
-            disjoint::DisjointSet::with_len(boxes.len()),
-            |mut dset, (_, i, j)| {
-                dset.join(i, j);
-                dset
-            },
-        );
-        let mut counts = vec![0usize; boxes.len()].into_boxed_slice();
-        for i in (0..boxes.len()).map(|i| dset.root_of(i)) {
-            counts[i] += 1;
-        }
-        counts.sort();
-        counts.iter().rev().take(3).product()
-    }
-
-    fn part_2(boxes: &[(isize, isize, isize)]) -> usize {
+            .collect::<Box<[_]>>();
         let mut distances = boxes
             .iter()
             .enumerate()
@@ -101,37 +46,48 @@ mod test {
             .collect::<Box<[(usize, usize, usize)]>>();
         distances.sort();
         match distances.into_iter().try_fold(
-            (disjoint::DisjointSet::with_len(boxes.len()), boxes.len()),
-            |(mut dset, mut roots): (disjoint::DisjointSet, usize), (_, i, j)| {
+            (
+                disjoint::DisjointSet::with_len(boxes.len()),
+                boxes.len(),
+                0usize,
+                0usize,
+            ),
+            |(mut dset, mut roots, n_joined, mut part_1), (_, i, j)| {
+                if n_joined == part_1_conn {
+                    part_1 = {
+                        let mut counts = vec![0usize; boxes.len()].into_boxed_slice();
+                        for i in (0..boxes.len()).map(|i| dset.root_of(i)) {
+                            counts[i] += 1;
+                        }
+                        counts.sort();
+                        counts.iter().rev().take(3).product()
+                    };
+                }
                 let iroot = dset.root_of(i);
                 let jroot = dset.root_of(j);
                 if iroot == jroot {
-                    Ok((dset, roots))
+                    Ok((dset, roots, n_joined + 1, part_1))
                 } else {
                     dset.join(i, j);
                     roots -= 1;
                     if roots == 1 {
-                        Err((boxes[i].0, boxes[j].0))
+                        Err((part_1, boxes[i].0 as usize * boxes[j].0 as usize))
                     } else {
-                        Ok((dset, roots))
+                        Ok((dset, roots, n_joined + 1, part_1))
                     }
                 }
             },
         ) {
             Ok(_) => panic!("The circuit was never fully united"),
-            Err((i, j)) => i as usize * j as usize,
+            Err((part_1, part_2)) => (part_1, part_2),
         }
     }
 
     #[test]
     fn t_2025_day_8() {
         let before = std::time::Instant::now();
-        let example = parse(EXAMPLE);
-        let input = parse(INPUT);
-        assert_eq!(part_1(&example, 10), 40);
-        assert_eq!(part_1(&input, 1000), 80446);
-        assert_eq!(part_2(&example), 25272);
-        assert_eq!(part_2(&input), 51294528);
+        assert_eq!(solve(EXAMPLE, 10), (40, 25272));
+        assert_eq!(solve(INPUT, 1000), (80446, 51294528));
         println!(
             "Elapsed {} µs",
             (std::time::Instant::now() - before).as_micros()
