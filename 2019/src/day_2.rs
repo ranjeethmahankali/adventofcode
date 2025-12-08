@@ -48,17 +48,13 @@ mod test {
     }
 
     #[test]
-    fn t_part_1() {
+    fn t_2019_day_2() {
         assert_eq!(part_1(EXAMPLE, None), 3500);
         assert_eq!(part_1("1,0,0,0,99", None), 2);
         assert_eq!(part_1("2,3,0,3,99", None), 2);
         assert_eq!(part_1("2,4,4,5,99,0", None), 2);
         assert_eq!(part_1("1,1,1,4,99,5,6,0,99", None), 30);
         assert_eq!(part_1(INPUT, Some((12, 2))), 2842648);
-    }
-
-    #[test]
-    fn t_perf() {
         assert_eq!(part_2(INPUT), 9074);
     }
 
