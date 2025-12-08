@@ -15,27 +15,18 @@ mod test {
             });
         let mut set: HashSet<u32> = HashSet::with_capacity(512);
         debug_assert!(set.insert(state));
+        const NBS: [u32; 25] = [
+            34, 69, 138, 276, 520, 1089, 2210, 4420, 8840, 16656, 34848, 70720, 141440, 282880,
+            532992, 1115136, 2263040, 4526080, 9052160, 17055744, 2129920, 5308416, 10616832,
+            21233664, 8912896,
+        ];
         loop {
-            state = {
-                let mut next = 0u32;
-                for i in 0u32..25 {
-                    let (row, col) = (i / 5, i % 5);
-                    let nbs = [
-                        (i.wrapping_sub(5), row > 0),
-                        (i.wrapping_sub(1), col > 0),
-                        (i.wrapping_add(1), col < 4),
-                        (i.wrapping_add(5), row < 4),
-                    ]
-                    .iter()
-                    .filter_map(|(i, flag)| if *flag { Some(*i) } else { None })
-                    .fold(0u32, |mask, i| mask | (1 << i));
-                    match ((nbs & state).count_ones(), (state >> i) & 1) {
-                        (1, _) | (2, 0) => next |= 1 << i,
-                        _ => next &= !(1 << i),
-                    }
+            state = NBS.iter().enumerate().fold(0u32, |next, (i, nbs)| {
+                match ((nbs & state).count_ones(), (state >> i) & 1) {
+                    (1, _) | (2, 0) => next | (1 << i),
+                    _ => next & !(1 << i),
                 }
-                next
-            };
+            });
             if !set.insert(state) {
                 break state;
             }
@@ -45,7 +36,7 @@ mod test {
     #[test]
     fn t_2019_day_24() {
         assert_eq!(solve(EXAMPLE), 2129920);
-        assert_eq!(solve(INPUT), 2129920);
+        assert_eq!(solve(INPUT), 25719471);
     }
 
     const INPUT: &str = "
