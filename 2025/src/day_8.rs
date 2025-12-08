@@ -1,5 +1,7 @@
 #[cfg(test)]
 mod test {
+    use rayon::prelude::*;
+
     fn solve(input: &str, part_1_conn: usize) -> (usize, usize) {
         let boxes = input
             .trim()
@@ -26,11 +28,11 @@ mod test {
             })
             .collect::<Box<[_]>>();
         let mut distances = boxes
-            .iter()
+            .par_iter()
             .enumerate()
             .flat_map(|(i, (ix, iy, iz))| {
                 boxes
-                    .iter()
+                    .par_iter()
                     .enumerate()
                     .skip(i + 1)
                     .map(move |(j, (jx, jy, jz))| {
@@ -44,7 +46,7 @@ mod test {
                     })
             })
             .collect::<Box<[(usize, usize, usize)]>>();
-        distances.sort();
+        distances.par_sort();
         match distances.into_iter().try_fold(
             (
                 disjoint::DisjointSet::with_len(boxes.len()),
