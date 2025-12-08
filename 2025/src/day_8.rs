@@ -1,6 +1,6 @@
 #[cfg(test)]
 mod test {
-    use std::collections::BinaryHeap;
+    use std::collections::{BinaryHeap, HashSet};
 
     fn part_1(input: &str, conn: usize) -> usize {
         let boxes = {
@@ -80,11 +80,79 @@ mod test {
         counts.iter().rev().take(3).product()
     }
 
+    fn part_2(input: &str) -> usize {
+        let boxes = input
+            .trim()
+            .lines()
+            .map(|line| {
+                let mut words = line.split(",");
+                (
+                    words
+                        .next()
+                        .expect("Cannot read coordinate")
+                        .parse::<isize>()
+                        .expect("Cannot parse integer"),
+                    words
+                        .next()
+                        .expect("Cannot read coordinate")
+                        .parse::<isize>()
+                        .expect("Cannot parse integer"),
+                    words
+                        .next()
+                        .expect("Cannot read coordinate")
+                        .parse::<isize>()
+                        .expect("Cannot parse integer"),
+                )
+            })
+            .collect::<Box<[(isize, isize, isize)]>>();
+        let mut heap = BinaryHeap::<(usize, usize, usize)>::with_capacity(boxes.len().pow(2));
+        for (i, (ix, iy, iz)) in boxes.iter().enumerate() {
+            for (j, (jx, jy, jz)) in boxes.iter().enumerate().skip(i + 1) {
+                heap.push((
+                    ((jx - ix).abs() as usize).pow(2)
+                        + ((jy - iy).abs() as usize).pow(2)
+                        + ((jz - iz).abs() as usize).pow(2),
+                    i,
+                    j,
+                ));
+            }
+        }
+        match heap.into_sorted_vec().drain(..).try_fold(
+            (
+                disjoint::DisjointSet::with_len(boxes.len()),
+                HashSet::from_iter(0usize..boxes.len()),
+            ),
+            |(mut dset, mut roots): (disjoint::DisjointSet, HashSet<usize>), (_, i, j)| {
+                let iroot = dset.root_of(i);
+                let jroot = dset.root_of(j);
+                if iroot == jroot {
+                    Ok((dset, roots))
+                } else {
+                    roots.remove(&iroot);
+                    roots.remove(&jroot);
+                    dset.join(i, j);
+                    roots.insert(dset.root_of(i));
+                    if roots.len() == 1 {
+                        debug_assert_eq!(dset.sets().len(), 1);
+                        Err((boxes[i].0, boxes[j].0))
+                    } else {
+                        Ok((dset, roots))
+                    }
+                }
+            },
+        ) {
+            Ok(_) => panic!("The circuit was never fully united"),
+            Err((i, j)) => i as usize * j as usize,
+        }
+    }
+
     #[test]
     fn t_2025_day_8() {
         let before = std::time::Instant::now();
         assert_eq!(part_1(EXAMPLE, 10), 40);
         assert_eq!(part_1(INPUT, 1000), 80446);
+        assert_eq!(part_2(EXAMPLE), 25272);
+        assert_eq!(part_2(INPUT), 51294528);
         println!(
             "Elapsed {} us",
             (std::time::Instant::now() - before).as_micros()
