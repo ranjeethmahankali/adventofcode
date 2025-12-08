@@ -16,11 +16,33 @@ mod test {
             });
         let mut set: HashSet<u32> = HashSet::with_capacity(512);
         debug_assert!(set.insert(state));
-        const NBS: [u32; 25] = [
-            34, 69, 138, 276, 520, 1089, 2210, 4420, 8840, 16656, 34848, 70720, 141440, 282880,
-            532992, 1115136, 2263040, 4526080, 9052160, 17055744, 2129920, 5308416, 10616832,
-            21233664, 8912896,
-        ];
+        const NBS: [u32; 25] = {
+            // At compile time.
+            let mut out = [0u32; 25];
+            let mut i = 0usize;
+            while i < out.len() {
+                out[i] = {
+                    let nbs = [
+                        (i.wrapping_sub(5), i / 5 > 0),
+                        (i.wrapping_sub(1), i % 5 > 0),
+                        (i.wrapping_add(1), i % 5 < 4),
+                        (i.wrapping_add(5), i / 5 < 4),
+                    ];
+                    let mut ni = 0usize;
+                    let mut mask = 0u32;
+                    while ni < nbs.len() {
+                        let (i, flag) = nbs[ni];
+                        if flag {
+                            mask |= 1 << i;
+                        }
+                        ni += 1;
+                    }
+                    mask
+                };
+                i += 1;
+            }
+            out
+        };
         loop {
             state = NBS.iter().enumerate().fold(0u32, |next, (i, nbs)| {
                 match ((nbs & state).count_ones(), (state >> i) & 1) {
@@ -46,23 +68,48 @@ mod test {
         state
     }
 
-    fn _compute_nbs() {
-        println!(
-            "const NBS: [(u32, u32, u32); 25] = {:?};",
-            (0u32..25)
-                .map(|i| {
+    fn part_2(input: &str, iters: usize) -> usize {
+        let mut state = {
+            let mut out = VecDeque::<u32>::with_capacity(256);
+            out.push_back(
+                input
+                    .trim()
+                    .lines()
+                    .flat_map(|line| line.as_bytes().iter())
+                    .enumerate()
+                    .fold(0u32, |state, (i, byte)| match byte {
+                        b'.' => state,
+                        b'#' => state | (1 << i),
+                        _ => panic!("Unrecognized character"),
+                    }),
+            );
+            ensure_padding(out)
+        };
+        const NBS: [(u32, u32, u32); 25] = {
+            // Done at compile time.
+            let mut out = [(0u32, 0u32, 0u32); 25];
+            let mut i = 0usize;
+            while i < out.len() {
+                out[i] = {
                     let middle = if i == 12 {
                         0u32
                     } else {
-                        [
+                        let nbs = [
                             (i.wrapping_sub(5), i / 5 > 0),
                             (i.wrapping_sub(1), i % 5 > 0),
                             (i.wrapping_add(1), i % 5 < 4),
                             (i.wrapping_add(5), i / 5 < 4),
-                        ]
-                        .iter()
-                        .filter_map(|(i, flag)| if *flag { Some(*i) } else { None })
-                        .fold(0u32, |mask, i| mask | (1 << i))
+                        ];
+                        let mut ni = 0usize;
+                        let mut mask = 0u32;
+                        while ni < nbs.len() {
+                            let (i, flag) = nbs[ni];
+                            if flag {
+                                mask |= 1 << i;
+                            }
+                            ni += 1;
+                        }
+                        mask
                     };
                     let left = match i {
                         7 => 0b_11111_u32,
@@ -83,82 +130,11 @@ mod test {
                         _ => 0u32,
                     };
                     (left, middle & !(1 << 12), right)
-                })
-                .collect::<Vec<_>>()
-        );
-    }
-
-    fn _print_state(state: &VecDeque<u32>) {
-        println!(
-            "{}\n--------------------\n",
-            (0..5)
-                .map(|row| {
-                    state
-                        .iter()
-                        .map(|s| {
-                            let s = 0b_11111 & (s >> (row * 5));
-                            (0..5)
-                                .map(|col| {
-                                    if row == 2 && col == 2 {
-                                        '?'
-                                    } else if ((s >> col) & 1) != 0 {
-                                        '#'
-                                    } else {
-                                        '.'
-                                    }
-                                })
-                                .collect::<String>()
-                        })
-                        .join(" ")
-                })
-                .join("\n")
-        );
-    }
-
-    fn part_2(input: &str, iters: usize) -> usize {
-        let mut state = {
-            let mut out = VecDeque::<u32>::with_capacity(256);
-            out.push_back(
-                input
-                    .trim()
-                    .lines()
-                    .flat_map(|line| line.as_bytes().iter())
-                    .enumerate()
-                    .fold(0u32, |state, (i, byte)| match byte {
-                        b'.' => state,
-                        b'#' => state | (1 << i),
-                        _ => panic!("Unrecognized character"),
-                    }),
-            );
-            ensure_padding(out)
+                };
+                i += 1;
+            }
+            out
         };
-        const NBS: [(u32, u32, u32); 25] = [
-            (0, 34, 2176),
-            (0, 69, 128),
-            (0, 138, 128),
-            (0, 276, 128),
-            (0, 520, 8320),
-            (0, 1089, 2048),
-            (0, 2210, 0),
-            (31, 324, 0),
-            (0, 8840, 0),
-            (0, 16656, 8192),
-            (0, 34848, 2048),
-            (1082401, 66624, 0),
-            (0, 0, 0),
-            (17318416, 278784, 0),
-            (0, 532992, 8192),
-            (0, 1115136, 2048),
-            (0, 2263040, 0),
-            (32505856, 4521984, 0),
-            (0, 9052160, 0),
-            (0, 17055744, 8192),
-            (0, 2129920, 133120),
-            (0, 5308416, 131072),
-            (0, 10616832, 131072),
-            (0, 21233664, 131072),
-            (0, 8912896, 139264),
-        ];
         let mut next = VecDeque::<u32>::new();
         for _ in 0..iters {
             next.clear();
@@ -212,10 +188,15 @@ mod test {
 
     #[test]
     fn t_2019_day_24() {
+        let before = std::time::Instant::now();
         assert_eq!(part_1(EXAMPLE), 2129920);
         assert_eq!(part_1(INPUT), 25719471);
         assert_eq!(part_2(EXAMPLE, 10), 99);
-        assert_eq!(part_2(INPUT, 200), 99);
+        assert_eq!(part_2(INPUT, 200), 1916);
+        println!(
+            "Elapsed: {} us",
+            (std::time::Instant::now() - before).as_micros()
+        );
     }
 
     const INPUT: &str = "
