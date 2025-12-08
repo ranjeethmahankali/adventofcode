@@ -153,7 +153,7 @@ mod test {
     }
 
     #[test]
-    fn t_day_5() {
+    fn t_2025_day_5() {
         let before = std::time::Instant::now();
         assert_eq!(solve(EXAMPLE), (3, 14));
         assert_eq!(solve(INPUT), (726, 354226555270043));

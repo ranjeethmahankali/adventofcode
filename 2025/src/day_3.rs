@@ -114,15 +114,16 @@ mod test {
     }
 
     #[test]
-    fn t_part_1() {
+    fn t_2025_day_3() {
+        let before = std::time::Instant::now();
         assert_eq!(part_1(EXAMPLE), 357);
         assert_eq!(part_1(INPUT), 17034);
-    }
-
-    #[test]
-    fn t_part_2() {
         assert_eq!(part_2(EXAMPLE), 3121910778619);
         assert_eq!(part_2(INPUT), 168798209663590);
+        println!(
+            "Elapsed {} us",
+            (std::time::Instant::now() - before).as_micros()
+        );
     }
 
     const EXAMPLE: &str = "
