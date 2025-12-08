@@ -2,35 +2,34 @@
 mod test {
     use std::collections::{BinaryHeap, HashSet};
 
-    fn part_1(input: &str, conn: usize) -> usize {
-        let boxes = {
-            let mut out = input
-                .trim()
-                .lines()
-                .map(|line| {
-                    let mut words = line.split(",");
-                    (
-                        words
-                            .next()
-                            .expect("Cannot read coordinate")
-                            .parse::<isize>()
-                            .expect("Cannot parse integer"),
-                        words
-                            .next()
-                            .expect("Cannot read coordinate")
-                            .parse::<isize>()
-                            .expect("Cannot parse integer"),
-                        words
-                            .next()
-                            .expect("Cannot read coordinate")
-                            .parse::<isize>()
-                            .expect("Cannot parse integer"),
-                    )
-                })
-                .collect::<Box<[(isize, isize, isize)]>>();
-            out.sort();
-            out
-        };
+    fn parse(input: &str) -> Box<[(isize, isize, isize)]> {
+        input
+            .trim()
+            .lines()
+            .map(|line| {
+                let mut words = line.split(",");
+                (
+                    words
+                        .next()
+                        .expect("Cannot read coordinate")
+                        .parse::<isize>()
+                        .expect("Cannot parse integer"),
+                    words
+                        .next()
+                        .expect("Cannot read coordinate")
+                        .parse::<isize>()
+                        .expect("Cannot parse integer"),
+                    words
+                        .next()
+                        .expect("Cannot read coordinate")
+                        .parse::<isize>()
+                        .expect("Cannot parse integer"),
+                )
+            })
+            .collect()
+    }
+
+    fn part_1(boxes: &[(isize, isize, isize)], conn: usize) -> usize {
         let mut heap = BinaryHeap::<(usize, usize, usize)>::with_capacity(conn * 2);
         for (i, (ix, iy, iz)) in boxes.iter().enumerate() {
             for (j, (jx, jy, jz)) in boxes.iter().enumerate().skip(i + 1) {
@@ -80,31 +79,7 @@ mod test {
         counts.iter().rev().take(3).product()
     }
 
-    fn part_2(input: &str) -> usize {
-        let boxes = input
-            .trim()
-            .lines()
-            .map(|line| {
-                let mut words = line.split(",");
-                (
-                    words
-                        .next()
-                        .expect("Cannot read coordinate")
-                        .parse::<isize>()
-                        .expect("Cannot parse integer"),
-                    words
-                        .next()
-                        .expect("Cannot read coordinate")
-                        .parse::<isize>()
-                        .expect("Cannot parse integer"),
-                    words
-                        .next()
-                        .expect("Cannot read coordinate")
-                        .parse::<isize>()
-                        .expect("Cannot parse integer"),
-                )
-            })
-            .collect::<Box<[(isize, isize, isize)]>>();
+    fn part_2(boxes: &[(isize, isize, isize)]) -> usize {
         let mut heap = BinaryHeap::<(usize, usize, usize)>::with_capacity(boxes.len().pow(2));
         for (i, (ix, iy, iz)) in boxes.iter().enumerate() {
             for (j, (jx, jy, jz)) in boxes.iter().enumerate().skip(i + 1) {
@@ -149,10 +124,12 @@ mod test {
     #[test]
     fn t_2025_day_8() {
         let before = std::time::Instant::now();
-        assert_eq!(part_1(EXAMPLE, 10), 40);
-        assert_eq!(part_1(INPUT, 1000), 80446);
-        assert_eq!(part_2(EXAMPLE), 25272);
-        assert_eq!(part_2(INPUT), 51294528);
+        let example = parse(EXAMPLE);
+        let input = parse(INPUT);
+        assert_eq!(part_1(&example, 10), 40);
+        assert_eq!(part_1(&input, 1000), 80446);
+        assert_eq!(part_2(&example), 25272);
+        assert_eq!(part_2(&input), 51294528);
         println!(
             "Elapsed {} us",
             (std::time::Instant::now() - before).as_micros()
