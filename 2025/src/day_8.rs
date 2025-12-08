@@ -1,6 +1,6 @@
 #[cfg(test)]
 mod test {
-    use std::collections::{BinaryHeap, HashSet};
+    use std::collections::BinaryHeap;
 
     fn parse(input: &str) -> Box<[(isize, isize, isize)]> {
         input
@@ -80,35 +80,37 @@ mod test {
     }
 
     fn part_2(boxes: &[(isize, isize, isize)]) -> usize {
-        let mut heap = BinaryHeap::<(usize, usize, usize)>::with_capacity(boxes.len().pow(2));
-        for (i, (ix, iy, iz)) in boxes.iter().enumerate() {
-            for (j, (jx, jy, jz)) in boxes.iter().enumerate().skip(i + 1) {
-                heap.push((
-                    ((jx - ix).abs() as usize).pow(2)
-                        + ((jy - iy).abs() as usize).pow(2)
-                        + ((jz - iz).abs() as usize).pow(2),
-                    i,
-                    j,
-                ));
-            }
-        }
-        match heap.into_sorted_vec().drain(..).try_fold(
-            (
-                disjoint::DisjointSet::with_len(boxes.len()),
-                HashSet::from_iter(0usize..boxes.len()),
-            ),
-            |(mut dset, mut roots): (disjoint::DisjointSet, HashSet<usize>), (_, i, j)| {
+        let mut distances = boxes
+            .iter()
+            .enumerate()
+            .flat_map(|(i, (ix, iy, iz))| {
+                boxes
+                    .iter()
+                    .enumerate()
+                    .skip(i + 1)
+                    .map(move |(j, (jx, jy, jz))| {
+                        (
+                            ((jx - ix).abs() as usize).pow(2)
+                                + ((jy - iy).abs() as usize).pow(2)
+                                + ((jz - iz).abs() as usize).pow(2),
+                            i,
+                            j,
+                        )
+                    })
+            })
+            .collect::<Box<[(usize, usize, usize)]>>();
+        distances.sort();
+        match distances.into_iter().try_fold(
+            (disjoint::DisjointSet::with_len(boxes.len()), boxes.len()),
+            |(mut dset, mut roots): (disjoint::DisjointSet, usize), (_, i, j)| {
                 let iroot = dset.root_of(i);
                 let jroot = dset.root_of(j);
                 if iroot == jroot {
                     Ok((dset, roots))
                 } else {
-                    roots.remove(&iroot);
-                    roots.remove(&jroot);
                     dset.join(i, j);
-                    roots.insert(dset.root_of(i));
-                    if roots.len() == 1 {
-                        debug_assert_eq!(dset.sets().len(), 1);
+                    roots -= 1;
+                    if roots == 1 {
                         Err((boxes[i].0, boxes[j].0))
                     } else {
                         Ok((dset, roots))
