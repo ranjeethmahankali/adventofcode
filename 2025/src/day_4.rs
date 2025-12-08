@@ -287,7 +287,7 @@ mod test {
         assert_eq!(part_2(EXAMPLE), 43);
         assert_eq!(part_2(INPUT), 8936);
         println!(
-            "Elapsed {} us",
+            "Elapsed {} µs",
             (std::time::Instant::now() - before).as_micros()
         );
     }

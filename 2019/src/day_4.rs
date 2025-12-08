@@ -155,7 +155,7 @@ mod test {
         let before = std::time::Instant::now();
         assert_eq!(solve(INPUT), (925, 607));
         println!(
-            "Elapsed {} us",
+            "Elapsed {} µs",
             (std::time::Instant::now() - before).as_micros()
         );
     }
