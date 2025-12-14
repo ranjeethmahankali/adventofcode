@@ -29,39 +29,36 @@ mod test {
                 tiles
                     .iter()
                     .skip(i + 1)
-                    .fold(best, |(part_1, mut part_2), (jx, jy)| {
+                    .fold(best, |(part_1, part_2), (jx, jy)| {
                         let (xmin, xmax) = if ix > jx { (*jx, *ix) } else { (*ix, *jx) };
                         let (ymin, ymax) = if iy > jy { (*jy, *iy) } else { (*iy, *jy) };
                         let area = (xmax + 1 - xmin) * (ymax + 1 - ymin);
-                        let part_1 = part_1.max(area);
-                        if tiles
-                            .iter()
-                            .zip(tiles.iter().cycle().skip(1).take(tiles.len()))
-                            .all(|(&(px, py), &(qx, qy))| {
-                                if py == qy {
-                                    // Horizontal.
-                                    py >= ymax
-                                        || py <= ymin
-                                        || (px <= xmin && qx <= xmin)
-                                        || (px >= xmax && qx >= xmax)
-                                } else {
-                                    // Vertical.
-                                    px >= xmax
-                                        || px <= xmin
-                                        || (py <= ymin && qy <= ymin)
-                                        || (py >= ymax && qy >= ymax)
-                                }
-                            })
-                        {
-                            part_2 = part_2.max(area);
-                        }
-                        [
-                            (xmin, ymin, xmax, ymin),
-                            (xmax, ymin, xmax, ymax),
-                            (xmax, ymax, xmin, ymax),
-                            (xmin, ymax, xmin, ymin),
-                        ];
-                        (part_1, part_2)
+                        (
+                            part_1.max(area),
+                            if tiles
+                                .iter()
+                                .zip(tiles.iter().cycle().skip(1).take(tiles.len()))
+                                .all(|(&(px, py), &(qx, qy))| {
+                                    if py == qy {
+                                        // Horizontal.
+                                        py >= ymax
+                                            || py <= ymin
+                                            || (px <= xmin && qx <= xmin)
+                                            || (px >= xmax && qx >= xmax)
+                                    } else {
+                                        // Vertical.
+                                        px >= xmax
+                                            || px <= xmin
+                                            || (py <= ymin && qy <= ymin)
+                                            || (py >= ymax && qy >= ymax)
+                                    }
+                                })
+                            {
+                                part_2.max(area)
+                            } else {
+                                part_2
+                            },
+                        )
                     })
             })
     }
