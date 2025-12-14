@@ -58,7 +58,7 @@ mod test {
 
     fn ensure_padding(mut state: VecDeque<u32>) -> VecDeque<u32> {
         match state.front().copied() {
-            Some(032) => {}
+            Some(0u32) => {}
             _ => state.push_front(0u32),
         }
         match state.back().copied() {
