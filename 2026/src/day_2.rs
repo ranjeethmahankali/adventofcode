@@ -70,16 +70,12 @@ mod test {
 
     fn part_1(input: &str) -> usize {
         input.trim().bytes().fold(0usize, |current, b| {
-            let target = convert_instruction(b) as usize;
+            let mut target = convert_instruction(b) as usize;
             let pos = current % 6;
-            current
-                + if target == pos {
-                    6
-                } else if pos < target {
-                    target - pos
-                } else {
-                    target + 6 - pos
-                }
+            if target <= pos {
+                target += 6;
+            }
+            current + (target - pos)
         })
     }
 
