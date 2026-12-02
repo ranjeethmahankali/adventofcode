@@ -1,5 +1,5 @@
 /*!
---- Day 2: Fulminating Farmland ---
+g--- Day 2: Fulminating Farmland ---
 
 You ride the train to its first stop: a large farm surrounded by fields. The Elves explain that you're not actually here for anything the farm
 grows; apparently, this farm also collects thunder from passing storms. This explains the surprisingly rumbly crates being loaded onto the
@@ -50,6 +50,39 @@ Here are a few more examples:
 
 However, the robot's actual program is much longer. Starting at a red waypoint, what distance would the program cause the robot to travel?
 
+--- Part Two ---
+
+Unfortunately, you've confirmed the Elves' suspicions: this program simply won't take the robot far enough.
+
+The Elves would just give the robot a longer program, but some of the keys on their keyboard are broken, so they can't type the letters
+they need. The only thing they can do is rearrange the colors in the existing program.
+
+However, they do know a trick for making the robot travel long distances. Whenever the robot is about to move, it should always get the
+instruction that would cause it to move the furthest. So, if the robot is at an orange waypoint, it would be best if the robot's next instruction
+were o (for distance 6); if there aren't any o instructions left, the next-best instruction would be r (for distance 5), and so on.
+
+So, your job is to rearrange the colors in the robot's program so that each color causes the robot to move as far as possible. For example,
+suppose the robot had an initial program of rybryb:
+
+* The robot starts at a red waypoint.
+* The first instruction in the rearranged program could be r (distance 6), y (distance 2), or b (distance 4), so the first instruction should be
+ r.
+* The next instruction could again be r (distance 6), y (distance 2), or b (distance 4), so the next instruction should be r.
+* Next, there are no more r instructions left to use; the options are y (distance 2) or b (distance 4). So, the next instruction should be b.
+* Now, the options are b (distance 6) or y (distance 4), so the next instruction should again be b.
+* Finally, the only instructions left are all y, so the last two instructions will both be y (distance 4, then distance 6).
+
+So, the program rybryb could be rearranged into rrbbyy, giving a total distance of 32.
+
+Here are a few more examples:
+
+* The program vrvbvg could be rearranged into rvvvbg, a total distance of 33.
+* The program groovyyoyo could be rearranged for a total distance of 55.
+* The program roygbvroygbvroygbv could be rearranged for a total distance of 103.
+
+Use the Elves' trick to rearrange the instructions in the program. Starting at a red waypoint, what distance would the rearranged program
+cause the robot to travel?
+
 */
 
 #[cfg(test)]
@@ -68,9 +101,9 @@ mod test {
         }
     }
 
-    fn part_1(input: &str) -> usize {
-        input.trim().bytes().fold(0usize, |current, b| {
-            let mut target = convert_instruction(b) as usize;
+    fn walk(instructions: impl Iterator<Item = u8>) -> usize {
+        instructions.fold(0usize, |current, target| {
+            let mut target = target as usize;
             let pos = current % 6;
             if target <= pos {
                 target += 6;
@@ -79,18 +112,40 @@ mod test {
         })
     }
 
+    fn part_1(input: &str) -> usize {
+        walk(input.trim().bytes().map(convert_instruction))
+    }
+
+    fn part_2(input: &str) -> usize {
+        let mut instructions = input
+            .trim()
+            .bytes()
+            .map(convert_instruction)
+            .collect::<Vec<_>>();
+        instructions.sort();
+        if let Some(marker) = instructions.iter().position(|i| *i != 0) {
+            instructions[marker..].reverse();
+        }
+        walk(instructions.into_iter())
+    }
+
     #[test]
     fn t_part_1() {
-        assert_eq!(part_1(EXAMPLE_1), 16);
-        assert_eq!(part_1(EXAMPLE_2), 11);
-        assert_eq!(part_1(EXAMPLE_3), 30);
-        assert_eq!(part_1(EXAMPLE_4), 35);
+        assert_eq!(part_1("obbvb"), 16);
+        assert_eq!(part_1("roygbv"), 11);
+        assert_eq!(part_1("vbgyor"), 30);
+        assert_eq!(part_1("vvvvvv"), 35);
         assert_eq!(part_1(INPUT), 3400);
     }
 
-    const EXAMPLE_1: &str = "obbvb";
-    const EXAMPLE_2: &str = "roygbv";
-    const EXAMPLE_3: &str = "vbgyor";
-    const EXAMPLE_4: &str = "vvvvvv";
+    #[test]
+    fn t_part_2() {
+        assert_eq!(part_2("rybryb"), 32);
+        assert_eq!(part_2("vrvbvg"), 33);
+        assert_eq!(part_2("groovyyoyo"), 55);
+        assert_eq!(part_2("roygbvroygbvroygbv"), 103);
+        assert_eq!(part_2(INPUT), 5599);
+    }
+
     const INPUT: &str = "googgrgorgvogbbgvgrgbogrvrbgogrgbvgovorbggogrvgvorogroogrorggovvbrggobogogoorovorgoovoooorvgvgbbovggbgrrggorgvorrbrvogrbgbrrobvvggbogoggrbgooggbvrborgvogbbobboogooororrggoobbrooogovggbgovgooobooggobrvobgoovvgbogboovvggogoggboobggobrobgrroobovrbvborbogovvroogbggvbbbggovobgbbrrvrbvvoovbgbgbggobvbbgggbrgogoroooooovrrgbrobggvroggbggorogbrgrogooroggbvorgggbvvorggoboooboogrvggggbovogvvbggrgovgggggvrrgoovgrrrbvvrggovgggoggbobborgvvgogrgoogogroovgggrgggoorgvogrgovgoggrggrgvooggoovobbgbbvvovgvbgbrovorogvobbborgogggrborbbvgbbvvgoovggvgbrgobbrbogbobbrvgrgvrovvvbbvvgvgboooggvrrvggogbogbgrooogoobvrbovgggbgvbvvgoovrggorgggvooggoovbgoobrbovrgobgbbrvgovrgbogobgobrrvvgvrvrboroobbrvvgrovobbgoogbrrggbggbgrbrbobggvovbgggovvgvoooggvobvgbvgrgbgbgboogobogggrobgovgovgvorogggrrbroggogrgrobrggovoggorrrbrgrgggbovvgvbroggrvgogoboogoogbvbobobbgborgggvbgoogbvgbgobvroovogobovgbvrbbbbrbgogggbbvvrgbrooovbvbbrggrobvgorogvgrgobogbrvggrrbrvbggbvoggvgrrrobb";
 }
