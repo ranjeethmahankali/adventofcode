@@ -87,6 +87,7 @@ cause the robot to travel?
 
 #[cfg(test)]
 mod test {
+    use std::cmp::Ordering;
 
     #[inline(always)]
     fn convert_instruction(i: u8) -> u8 {
@@ -101,32 +102,48 @@ mod test {
         }
     }
 
-    fn walk(instructions: impl Iterator<Item = u8>) -> usize {
-        instructions.fold(0usize, |current, target| {
-            let mut target = target as usize;
-            let pos = current % 6;
-            if target <= pos {
-                target += 6;
-            }
-            current + (target - pos)
-        })
-    }
-
     fn part_1(input: &str) -> usize {
-        walk(input.trim().bytes().map(convert_instruction))
-    }
-
-    fn part_2(input: &str) -> usize {
-        let mut instructions = input
+        input
             .trim()
             .bytes()
             .map(convert_instruction)
-            .collect::<Vec<_>>();
-        instructions.sort();
-        if let Some(marker) = instructions.iter().position(|i| *i != 0) {
-            instructions[marker..].reverse();
-        }
-        walk(instructions.into_iter())
+            .fold(0usize, |current, target| {
+                let mut target = target as usize;
+                let pos = current % 6;
+                if target <= pos {
+                    target += 6;
+                }
+                current + (target - pos)
+            })
+    }
+
+    fn part_2(input: &str) -> usize {
+        input
+            .trim()
+            .bytes()
+            .map(convert_instruction)
+            .fold([0usize; 6], |mut counts, i| {
+                counts[i as usize] += 1;
+                counts
+            })
+            .iter()
+            .enumerate()
+            .rev()
+            .cycle()
+            .skip(5)
+            .take(6)
+            .fold(
+                (0usize, 0usize),
+                |(total, pos), (target, count)| match count.checked_sub(1) {
+                    None => (total, pos),
+                    Some(count) => match target.cmp(&pos) {
+                        Ordering::Less => (total + ((target + 6) - pos) + 6 * count, target),
+                        Ordering::Equal => (total + 6 * (count + 1), pos),
+                        Ordering::Greater => (total + (target - pos) + 6 * count, target),
+                    },
+                },
+            )
+            .0
     }
 
     #[test]
