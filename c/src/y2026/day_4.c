@@ -159,6 +159,7 @@ static uint32_t part_2(char const *input_str)
 {
   StrView input = sv_trim(sv_from_str((char *)input_str));
   char   *code  = NULL;
+  arr_reserve(code, sv_len(input));
   while (!sv_is_empty(input)) {
     StrView line = sv_split_line(&input);
     Status  ret  = str_push_sv(code, line);
@@ -167,6 +168,7 @@ static uint32_t part_2(char const *input_str)
   char    *pattern_buf = NULL;
   uint32_t output      = find_cycle(sv_from_str(code), &pattern_buf);
   arr_free(pattern_buf);
+  str_free(code);
   return output;
 }
 

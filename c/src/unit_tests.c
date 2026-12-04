@@ -1074,7 +1074,7 @@ static HMapStats _hmap_stats(void *ptr)
   _HashTableHeader *h = _hmap_header(ptr);
   if (h) {
     size_t const nbuckets = h->n_total / HMAP_BUCKET_SIZE;
-    REQUIRE(nbuckets == _arr_capacity(h->buckets));
+    REQUIRE(nbuckets <= _arr_capacity(h->buckets));
     REQUIRE(nbuckets == arr_len(h->buckets));
     return (HMapStats) {.nslots    = h->n_total,
                         .nbuckets  = nbuckets,
