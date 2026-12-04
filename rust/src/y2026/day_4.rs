@@ -1,5 +1,4 @@
 /*!
-
 --- Day 4: Perilous Pier ---
 
 The ever-growing train slowly rolls to a stop near an array of shipping containers at the top secret North Pole port. Although these
@@ -88,7 +87,6 @@ You still need to find the shortest sequence of instructions which causes the pr
 this requires a minimum of 16 instructions, such as rrovbrgogryybvro.
 
 What is the fewest number of instructions required to reprint the single giant barcode?
-
 */
 
 use crate::Case;
@@ -99,6 +97,7 @@ pub const BENCHES: &[Case] = cases![b_part_1, b_part_2];
 fn find_cycle(text: &str, pattern_buf: &mut Vec<u8>) -> usize {
     const ILLEGIBLE: u8 = b'?';
     let text = text.as_bytes();
+    // Try different pattern lengths and check if that pattern repeats for the remainder.
     (1..text.len())
         .find(|&i| {
             pattern_buf.resize(i, 0u8);
