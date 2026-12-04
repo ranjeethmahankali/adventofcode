@@ -4736,7 +4736,11 @@ int main(void)
     TEST_CASE(test_hmap_get_or_put),
     TEST_CASE(test_hmap_str_get_or_put),
   };
-  size_t const n = sizeof tests / sizeof tests[0];
-  run_tests(tests, n, case_name_width(tests, n));
+  // Passing tests print nothing. A failing test aborts, and its REQUIRE message names the
+  // function it failed in.
+  for (size_t i = 0; i < sizeof tests / sizeof tests[0]; ++i) {
+    tests[i].run();
+  }
+  printf("All unit tests passed.\n");
   return 0;
 }
