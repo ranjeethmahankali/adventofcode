@@ -786,9 +786,9 @@ void str_clear(char *ptr)
 
 char *_str_push_str_impl(char *ptr, char const *tail)
 {
-  size_t       extra  = strlen(tail);
+  size_t const extra  = strlen(tail);
   size_t const oldlen = str_len(ptr);
-  size_t       newlen = oldlen + extra + 1;  // Add 1 for null terminator.
+  size_t const newlen = oldlen + extra + 1;  // Add 1 for null terminator.
   // `tail` may point into `ptr` (e.g. appending a string to itself), and the resize below
   // can move `ptr`. Remember where it was, to find it again after.
   bool const inside = ptr != NULL && (uintptr_t)tail >= (uintptr_t)ptr &&
@@ -802,12 +802,31 @@ char *_str_push_str_impl(char *ptr, char const *tail)
     tail = ptr + offset;
   }
   // Copy chars.
-  char       *dst      = ptr + oldlen;
-  char const *tail_end = tail + extra;
-  while (tail != tail_end) {
-    *(dst++) = *(tail++);
+  memcpy(ptr + oldlen, tail, extra);
+  ptr[newlen - 1] = '\0';
+  return ptr;
+}
+
+char *_str_push_sv_impl(char *ptr, StrView sv)
+{
+  size_t const current_len = str_len(ptr);
+  size_t const extra       = sv_len(sv);
+  size_t const final_len   = current_len + extra + 1;  // Add 1 for null terminator.
+  // `sv.start` may point into `ptr` (e.g. appending a string to itself), and the resize
+  // below can move `ptr`. Remember where it was, to find it again after.
+  bool const inside = ptr != NULL && (uintptr_t)sv.start >= (uintptr_t)ptr &&
+                      (uintptr_t)sv.start < (uintptr_t)(ptr + arr_len(ptr));
+  size_t const offset = inside ? (size_t)(sv.start - ptr) : 0;
+  arr_resize(ptr, final_len);
+  if (ptr == NULL) {
+    return ptr;
   }
-  *(dst++) = '\0';
+  char *to_append = inside ? ptr + offset : sv.start;
+  // Copy the chars.
+  if (extra > 0) {
+    memcpy(ptr + current_len, to_append, extra);
+  }
+  ptr[final_len - 1] = '\0';
   return ptr;
 }
 

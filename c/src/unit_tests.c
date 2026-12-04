@@ -4595,6 +4595,98 @@ void test_hmap_entries_are_contiguous(void)
   hmap_free(map);
 }
 
+// str_push_sv tests
+
+void test_str_push_sv_basic(void)
+{
+  char *s = NULL;
+  REQUIRE(str_push_str(s, "hi") == OK);
+  char buf[] = " world";
+  REQUIRE(str_push_sv(s, sv_from_str(buf)) == OK);
+  REQUIRE(str_len(s) == 8);
+  REQUIRE(strcmp(s, "hi world") == 0);
+  REQUIRE(s[str_len(s)] == '\0');
+  str_free(s);
+}
+
+void test_str_push_sv_to_null(void)
+{
+  char *s     = NULL;
+  char  buf[] = "hello";
+  REQUIRE(str_push_sv(s, sv_from_str(buf)) == OK);
+  REQUIRE(s != NULL);
+  REQUIRE(str_len(s) == 5);
+  REQUIRE(strcmp(s, "hello") == 0);
+  str_free(s);
+}
+
+void test_str_push_sv_slice(void)
+{
+  // Only the viewed chars are appended, not the rest of the underlying string.
+  char *s     = NULL;
+  char  buf[] = "0123456789";
+  REQUIRE(str_push_str(s, "ab") == OK);
+  REQUIRE(str_push_sv(s, sv_slice(sv_from_str(buf), 3, 6)) == OK);
+  REQUIRE(str_len(s) == 5);
+  REQUIRE(strcmp(s, "ab345") == 0);
+  str_free(s);
+}
+
+void test_str_push_sv_empty_view(void)
+{
+  // Both kinds of empty view: start == end, and the {NULL, NULL} view the sv functions
+  // return for "nothing".
+  char *s     = NULL;
+  char  buf[] = "xyz";
+  REQUIRE(str_push_str(s, "abc") == OK);
+  REQUIRE(str_push_sv(s, sv_slice(sv_from_str(buf), 1, 1)) == OK);
+  REQUIRE(str_push_sv(s, (StrView) {0}) == OK);
+  REQUIRE(str_push_sv(s, sv_trim(sv_from_str("   "))) == OK);
+  REQUIRE(str_len(s) == 3);
+  REQUIRE(strcmp(s, "abc") == 0);
+  str_free(s);
+}
+
+void test_str_push_sv_empty_view_to_null(void)
+{
+  // Like str_push_str(s, ""): pushing nothing onto NULL makes an empty string, not a
+  // failure.
+  char *s = NULL;
+  REQUIRE_WITH_MSG(str_push_sv(s, (StrView) {0}) == OK,
+                   "Pushing an empty view to NULL should succeed");
+  REQUIRE(s != NULL);
+  REQUIRE(str_len(s) == 0);
+  REQUIRE(s[0] == '\0');
+  str_free(s);
+}
+
+void test_str_push_sv_self(void)
+{
+  char *s = NULL;
+  REQUIRE(str_push_str(s, "abc") == OK);
+  REQUIRE(str_push_sv(s, sv_from_str(s)) == OK);  // The view lives in the buffer being grown.
+  REQUIRE(strcmp(s, "abcabc") == 0);
+  REQUIRE(str_push_sv(s, sv_slice(sv_from_str(s), 1, 3)) == OK);  // A view inside it.
+  REQUIRE(strcmp(s, "abcabcbc") == 0);
+  REQUIRE(str_len(s) == 8);
+  str_free(s);
+}
+
+void test_str_push_sv_self_grows(void)
+{
+  // Appending a string to itself repeatedly forces reallocations while the view points
+  // into the old buffer.
+  char *s = NULL;
+  REQUIRE(str_push_str(s, "ab") == OK);
+  for (int i = 0; i < 10; ++i)
+    REQUIRE(str_push_sv(s, sv_from_str(s)) == OK);
+  REQUIRE(str_len(s) == 2 * 1024);
+  for (size_t i = 0; i < str_len(s); ++i)
+    REQUIRE(s[i] == (i % 2 == 0 ? 'a' : 'b'));
+  REQUIRE(s[str_len(s)] == '\0');
+  str_free(s);
+}
+
 #define TEST_CASE(func) ((Case) {#func, func})
 
 int main(void)
@@ -4735,6 +4827,13 @@ int main(void)
     TEST_CASE(test_hmap_entries_are_contiguous),
     TEST_CASE(test_hmap_get_or_put),
     TEST_CASE(test_hmap_str_get_or_put),
+    TEST_CASE(test_str_push_sv_basic),
+    TEST_CASE(test_str_push_sv_to_null),
+    TEST_CASE(test_str_push_sv_slice),
+    TEST_CASE(test_str_push_sv_empty_view),
+    TEST_CASE(test_str_push_sv_empty_view_to_null),
+    TEST_CASE(test_str_push_sv_self),
+    TEST_CASE(test_str_push_sv_self_grows),
   };
   // Passing tests print nothing. A failing test aborts, and its REQUIRE message names the
   // function it failed in.

@@ -580,9 +580,6 @@ char *_str_push_str_impl(char *, char const *);
 
 /**
  * @brief Push the `tail` string at the end of the `ptr` string.
- *
- * @param dst The string to append to.
- * @param tail The string to append.
  */
 #define str_push_str(dst, tail) \
   (((dst) = _str_push_str_impl((dst), (tail))) ? OK : ALLOC_FAILED)
@@ -653,6 +650,14 @@ char *sv_rfind(StrView sv, char const c);
 StrView sv_slice(StrView sv, size_t const start, size_t const end);
 
 bool sv_eq(StrView const a, StrView const b);
+
+char *_str_push_sv_impl(char *ptr, StrView sv);
+
+/**
+ * @brief Push the `tail` view at the end of the `ptr` string.
+ */
+#define str_push_sv(dst, tail) \
+  (((dst) = _str_push_sv_impl((dst), (tail))) ? OK : ALLOC_FAILED)
 
 // ========== File ==========
 
