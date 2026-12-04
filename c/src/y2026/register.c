@@ -2,9 +2,11 @@
 
 void register_2026_day_1(Case **tests, Case **benches);
 void register_2026_day_2(Case **tests, Case **benches);
+void register_2026_day_3(Case **tests, Case **benches);
 
 void register_2026(Case **tests, Case **benches)
 {
   register_2026_day_1(tests, benches);
   register_2026_day_2(tests, benches);
+  register_2026_day_3(tests, benches);
 }
