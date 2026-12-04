@@ -20,6 +20,3 @@ launch.json
 
 # Emacs stuff
 .projectile-cache.*
-# nob build script executables (c/)
-c/nob
-c/nob.old

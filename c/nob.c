@@ -1,7 +1,8 @@
 // Build script for the C solutions.
 //
-// Bootstrap once from this directory with `cc -o nob nob.c`. After that, run `./nob` from
-// this directory. nob rebuilds itself whenever nob.c or nob.h change.
+// Run everything from the repository root; all paths here are relative to it. Bootstrap
+// once with `cc c/nob.c -o build/nob`, then run `build/nob`. nob rebuilds itself whenever
+// nob.c or nob.h change.
 //
 // Every run:
 //   1. Writes build/compile_commands.json, for clangd.
@@ -9,7 +10,7 @@
 //   3. Only if they pass, builds the solutions binary.
 // Everything is built with the same flags, with -O3.
 //
-// Sources in src/:
+// Sources in c/src/:
 //   unit_tests.c                Only in the test runner.
 //   main.c, year folders        Only in the solutions binary.
 //   Other top-level .c files    In both.
@@ -17,13 +18,14 @@
 // Outputs, relative to the repository root:
 //   build/release/aoc_c           The solutions binary (next to the Rust one).
 //   build/release/_run_tests      The test runner.
-//   build/c/...                   Object files, mirroring src/.
+//   build/c/...                   Object files, mirroring c/src/.
 //   build/compile_commands.json   For clangd.
 #define NOB_IMPLEMENTATION
 #include "nob.h"
 
-#define SRC_DIR "src"
-#define BUILD_DIR "../build"
+#define SELF "c/nob.c"
+#define SRC_DIR "c/src"
+#define BUILD_DIR "build"
 #define OBJ_DIR BUILD_DIR "/c"
 #define JOBS 8
 
@@ -45,7 +47,7 @@ typedef struct
 {
   Target *aoc;
   Target *tests;
-  Paths  *headers;  // Every .h file under src/.
+  Paths  *headers;  // Every .h file under SRC_DIR.
 } Walk;
 
 static bool collect_sources(Nob_Walk_Entry entry)
@@ -59,8 +61,10 @@ static bool collect_sources(Nob_Walk_Entry entry)
     // Mirror the source tree for the object files. Parents are visited before children.
     return nob_mkdir_if_not_exists(nob_temp_sprintf("%s/%s", OBJ_DIR, rel));
   }
-  if (entry.type != NOB_FILE_REGULAR)
-    return true;
+  if (entry.type != NOB_FILE_REGULAR) {
+    // nob_get_file_type() reports a file it can't stat as an invalid type.
+    return entry.type == NOB_FILE_SYMLINK || entry.type == NOB_FILE_OTHER;
+  }
   Nob_String_View path = nob_sv_from_cstr(entry.path);
   const char     *src  = nob_temp_strdup(entry.path);
   if (nob_sv_end_with(path, ".h")) {
@@ -130,16 +134,16 @@ static bool contains(Paths const *paths, const char *path)
 }
 
 // Written before building anything, so clangd keeps working even when the tests fail and
-// the solutions binary is never built. One entry per source file.
-static bool write_compile_commands(Target const *aoc, Target const *tests)
+// the solutions binary is never built. One entry per source file. `self` is the command nob
+// rebuilds itself with.
+static bool write_compile_commands(Target const *aoc, Target const *tests, Nob_Cmd self)
 {
   const char        *cwd  = nob_get_current_dir_temp();
   Nob_String_Builder json = {0};
   Nob_Cmd            cmd  = {0};
   nob_sb_append_cstr(&json, "[\n");
   // An entry for this build script, so clangd works in nob.c too.
-  nob_cmd_append(&cmd, "cc", "-x", "c", "-o", "nob", "nob.c");
-  json_entry(&json, cwd, "nob.c", cmd);
+  json_entry(&json, cwd, SELF, self);
   for (size_t i = 0; i < aoc->srcs.count; ++i) {
     cmd.count = 0;
     compile_cmd(&cmd, aoc->srcs.items[i]);
@@ -176,7 +180,7 @@ static bool build(Target const *t, Paths const *headers)
     // Changing flags means editing nob.c, so that rebuilds everything.
     deps.count = 0;
     nob_da_append(&deps, src);
-    nob_da_append(&deps, "nob.c");
+    nob_da_append(&deps, SELF);
     nob_da_append_many(&deps, headers->items, headers->count);
     int const stale = nob_needs_rebuild(obj, deps.items, deps.count);
     if (stale < 0)
@@ -206,18 +210,30 @@ int main(int argc, char **argv)
 {
   NOB_GO_REBUILD_URSELF(argc, argv);
 
+  // The command nob rebuilds itself with, for compile_commands.json.
+  Nob_Cmd self = {0};
+  nob_cmd_append(&self, NOB_REBUILD_URSELF(argv[0], SELF));
+
   Target aoc   = {.name = "solutions", .binary = BUILD_DIR "/release/aoc_c"};
   Target tests = {.name = "unit tests", .binary = BUILD_DIR "/release/_run_tests"};
   if (!nob_mkdir_if_not_exists(BUILD_DIR) || !nob_mkdir_if_not_exists(OBJ_DIR) ||
       !nob_mkdir_if_not_exists(BUILD_DIR "/release"))
     return 1;
 
+  if (nob_get_file_type(SRC_DIR) != NOB_FILE_DIRECTORY) {
+    nob_log(NOB_ERROR, "%s is not a directory. Run nob from the repository root.", SRC_DIR);
+    return 1;
+  }
   Paths headers = {0};
   Walk  walk    = {.aoc = &aoc, .tests = &tests, .headers = &headers};
   if (!nob_walk_dir(SRC_DIR, collect_sources, .data = &walk))
     return 1;
+  if (aoc.srcs.count == 0 || tests.srcs.count == 0) {
+    nob_log(NOB_ERROR, "Found no sources for the solutions or the unit tests in %s/", SRC_DIR);
+    return 1;
+  }
 
-  if (!write_compile_commands(&aoc, &tests))
+  if (!write_compile_commands(&aoc, &tests, self))
     return 1;
 
   // The tests must pass before the solutions are built.
