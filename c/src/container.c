@@ -129,6 +129,18 @@ void _arr_fill_impl(void             *arr,
                    "Should have written up to the end of the array.");
 }
 
+Status _arr_swap_remove_impl(void *ptr, size_t const idx, size_t const elemsize)
+{
+  _ArrHeader *h = _arr_header(ptr);
+  if (h && idx < h->count) {
+    size_t const last = --(h->count);
+    if (idx != last)
+      memcpy((char *)ptr + idx * elemsize, (char *)ptr + last * elemsize, elemsize);
+    return OK;
+  }
+  return OUT_OF_BOUNDS;
+}
+
 Status _arr_remove_range_impl(void        *ptr,
                               size_t const start,
                               size_t const stop,
@@ -397,6 +409,9 @@ static void _hmap_redist_buckets(_HashBucket *src,
 
 void *_hmap_grow_size(void *ptr, size_t const kvsize, size_t nelems)
 {
+  if (nelems < HMAP_BUCKET_SIZE) {  // At least one bucket.
+    nelems = HMAP_BUCKET_SIZE;
+  }
   if (nelems % HMAP_BUCKET_SIZE) {  // Make the element count a multiple of bucket size.
     nelems += HMAP_BUCKET_SIZE - (nelems % HMAP_BUCKET_SIZE);
   }
@@ -446,8 +461,7 @@ void *_hmap_grow_size(void *ptr, size_t const kvsize, size_t nelems)
 // Simple FNV-1a hash function for strings
 static inline size_t fnv_hash_str(const char *key)
 {
-  if (!key)
-    return 0;
+  REQUIRE_WITH_MSG(key != NULL, "String keys can't be NULL.");
   const size_t FNV_OFFSET_BASIS = 14695981039346656037ULL;
   const size_t FNV_PRIME        = 1099511628211ULL;
   size_t       hash             = FNV_OFFSET_BASIS;
@@ -455,6 +469,9 @@ static inline size_t fnv_hash_str(const char *key)
     hash ^= (size_t)*key++;
     hash *= FNV_PRIME;
   }
+  // Avoid sentinel values.
+  if (hash < 2)
+    hash += 2;
   return hash;
 }
 
@@ -747,9 +764,17 @@ char *_str_push_str_impl(char *ptr, char const *tail)
   size_t       extra  = strlen(tail);
   size_t const oldlen = str_len(ptr);
   size_t       newlen = oldlen + extra + 1;  // Add 1 for null terminator.
+  // `tail` may point into `ptr` (e.g. appending a string to itself), and the resize below
+  // can move `ptr`. Remember where it was, to find it again after.
+  bool const inside = ptr != NULL && (uintptr_t)tail >= (uintptr_t)ptr &&
+                      (uintptr_t)tail < (uintptr_t)(ptr + arr_len(ptr));
+  size_t const offset = inside ? (size_t)(tail - ptr) : 0;
   arr_resize(ptr, newlen);
   if (ptr == NULL) {
     return ptr;
+  }
+  if (inside) {
+    tail = ptr + offset;
   }
   // Copy chars.
   char       *dst      = ptr + oldlen;
@@ -966,11 +991,9 @@ StrView sv_slice(StrView sv, size_t const start, size_t const end)
   if (sv.start == NULL || sv.end == NULL) {
     return sv;
   }
-  char *start_new = sv.start + start;
-  char *end_new   = sv.start + end;
-  if (start_new <= end_new && end_new <= sv.end) {
-    sv.start = start_new;
-    sv.end   = end_new;
+  if (start <= end && end <= sv_len(sv)) {
+    sv.end   = sv.start + end;
+    sv.start = sv.start + start;
   }
   else {  // Invalid indexing, return empty StrView.
     sv.start = NULL;
@@ -989,284 +1012,4 @@ bool sv_eq(StrView const a, StrView const b)
     return true;
   }
   return memcmp(a.start, b.start, n) == 0;
-}
-
-// ========== Deck ==========
-
-void _deck_free_impl(void *ptr)
-{
-  _DeckHeader *h = _deck_header(ptr);
-  if (h) {
-    arr_free(h->marks);
-    arr_free(h->stride_offset);
-    arr_free(h->strides);
-    arr_free(h->pegs);
-    free(h);
-  }
-}
-
-uint8_t deck_max_depth(void *deck)
-{
-  _DeckHeader *h = _deck_header(deck);
-  if (h != NULL && !arr_is_empty(h->marks)) {
-    return h->marks[0].depth + 1;
-  }
-  return 0;
-}
-
-void _deck_push_mark(_DeckHeader *h, uint8_t depth, size_t const pos)
-{
-  REQUIRE_WITH_MSG(h != NULL, "This should not be called with a null pointer");
-  size_t const n_marks = arr_len(h->marks);
-  if (n_marks > 0 && depth > h->marks[0].depth) {
-    depth = h->marks[0].depth;
-  }
-  size_t const n_strides = (size_t)depth + 1;
-  {  // Make sure we have enough pegs.
-    size_t const n_old = arr_len(h->pegs);
-    if (n_old < n_strides) {
-      arr_resize(h->pegs, n_strides);
-      memset(h->pegs + n_old, 0, (n_strides - n_old) * sizeof(*(h->pegs)));
-    }
-  }
-  {  // Update the scan.
-    uint64_t last_offset = 0;
-    size_t   n           = arr_len(h->stride_offset);
-    if (n > 0) {
-      last_offset = h->stride_offset[n - 1];
-    }
-    uint64_t last_depth = 0;
-    n                   = arr_len(h->marks);
-    if (n > 0) {
-      last_depth = (uint64_t)(h->marks[n - 1].depth) + 1;
-    }
-    size_t const total = last_offset + last_depth;
-    arr_push(h->stride_offset, total);
-  }
-  {  // Update strides.
-    size_t const n_old = arr_len(h->strides);
-    arr_resize(h->strides, n_old + n_strides);
-    memset(h->strides + n_old, 0xff, n_strides * sizeof(*(h->strides)));
-    for (size_t i = 0; i < n_strides; ++i) {
-      size_t const peg = h->pegs[i];
-      if (peg < arr_len(h->marks)) {
-        uint64_t      *dst = h->strides + h->stride_offset[peg] + i;
-        uint64_t const val = arr_len(h->marks) - peg;
-        if (*dst > val) {
-          *dst = val;
-        }
-      }
-      h->pegs[i] = arr_len(h->marks);
-    }
-  }
-  Mark const mark = (Mark) {.depth = depth, .pos = pos};
-  arr_push(h->marks, mark);
-}
-
-void _deck_start_new_arr(_DeckHeader *h, uint8_t depth, size_t const pos)
-{
-  if (depth == 0)
-    return;
-  _deck_push_mark(h, depth - 1, pos);
-}
-
-void *_deck_push_impl(void *ptr, void *item, size_t const itemsize, uint8_t const depth)
-{
-  _DeckHeader *h = _deck_header(ptr);
-  if (h == NULL) {
-    size_t const bufsize = sizeof *h + itemsize;
-    h                    = malloc(bufsize);
-    if (h == NULL)
-      return NULL;
-    memset(h, 0, bufsize);
-    h->capacity = 1;
-    ptr         = (void *)(h + 1);
-  }
-  else if (h->count == h->capacity) {
-    size_t const newcap = h->capacity * 2;
-    h                   = realloc(h, sizeof *h + newcap * itemsize);
-    if (h == NULL)
-      return NULL;
-    h->capacity = newcap;
-    ptr         = h + 1;
-  }
-  _deck_start_new_arr(h, depth, h->count);
-  memcpy((char *)ptr + h->count * itemsize, item, itemsize);
-  h->count++;
-  REQUIRE_WITH_MSG(h->count <= h->capacity, "Count cannot exceed capacity");
-  return ptr;
-}
-
-void deck_clear(void *ptr)
-{
-  _DeckHeader *h = _deck_header(ptr);
-  if (h == NULL)
-    return;
-  arr_clear(h->marks);
-  arr_clear(h->stride_offset);
-  arr_clear(h->strides);
-  arr_clear(h->pegs);
-  h->count = 0;
-}
-
-void *_deck_grow_capacity(void *ptr, size_t const itemsize, size_t const n)
-{
-  // Handle the special case where ptr is NULL and nelems is 0
-  // No allocation needed, just return the NULL ptr
-  if (ptr == NULL && n == 0) {
-    return ptr;  // Return NULL, which is valid for an empty array
-  }
-  _DeckHeader *h = _deck_header(ptr);
-  if (h == NULL) {
-    size_t const bufsize = sizeof *h + itemsize * n;
-    h                    = malloc(bufsize);
-    if (h == NULL)
-      return NULL;
-    memset(h, 0, bufsize);
-    h->count    = 0;
-    h->capacity = n;
-    ptr         = h + 1;
-  }
-  else if (h->capacity < n) {
-    h = realloc(h, sizeof *h + n * itemsize);
-    if (h == NULL)
-      return NULL;
-    h->capacity = n;
-    ptr         = h + 1;
-  }
-  if (OK != arr_reserve(h->marks, n)) {
-    _deck_free_impl(ptr);
-    return NULL;
-  }
-  if (OK != arr_reserve(h->stride_offset, n)) {
-    _deck_free_impl(ptr);
-    return NULL;
-  }
-  return ptr;
-}
-
-void deck_flatten(void *ptr)
-{
-  _DeckHeader *h = _deck_header(ptr);
-  if (h == NULL) {
-    return;
-  }
-  arr_clear(h->marks);
-  arr_clear(h->stride_offset);
-  arr_clear(h->strides);
-  arr_clear(h->pegs);
-  if (h->count > 1) {
-    _deck_push_mark(h, 0, 0);
-  }
-}
-
-void _deck_calc_strides(_DeckHeader *h)
-{
-  if (h == NULL)
-    return;
-  arr_clear(h->pegs);
-  arr_clear(h->stride_offset);
-  arr_clear(h->strides);
-  size_t const n_marks = arr_len(h->marks);
-  {  // Exclusive scan of depth + 1.
-    size_t acc = 0;
-    for (size_t i = 0; i < n_marks; ++i) {
-      arr_push(h->stride_offset, acc);
-      acc += (size_t)(h->marks[i].depth) + 1;
-    }
-  }
-  {  // One stride entry per depth level per mark.
-    size_t       n           = arr_len(h->stride_offset);
-    size_t const last_offset = n > 0 ? h->stride_offset[n - 1] : 0;
-    n                        = arr_len(h->marks);
-    size_t const last_depth  = n > 0 ? h->marks[n - 1].depth + 1 : 0;
-    size_t const n_total     = last_offset + last_depth;
-    size_t const prevlen     = arr_len(h->strides);
-    arr_resize(h->strides, n_total);
-    memset(h->strides + prevlen, 0xff, (n_total - prevlen) * sizeof(*(h->strides)));
-  }
-  {  // Fill strides using pegs.
-    for (size_t i = 0; i < n_marks; ++i) {
-      size_t const d = h->marks[i].depth + 1;
-      size_t       n = arr_len(h->pegs);
-      if (d > n) {
-        arr_resize(h->pegs, d);
-        memset(h->pegs + n, 0, (d - n) * sizeof(*(h->pegs)));
-      }
-      for (size_t j = 0; j < d; ++j) {
-        size_t const peg = h->pegs[j];
-        if (peg < i) {
-          uint64_t *dst = h->strides + h->stride_offset[peg] + j;
-          if (*dst > (i - peg)) {
-            *dst = i - peg;
-          }
-        }
-        h->pegs[j] = i;
-      }
-    }
-  }
-}
-
-void deck_graft(void *ptr)
-{
-  _DeckHeader *h = _deck_header(ptr);
-  if (h == NULL)
-    return;
-  size_t const count     = arr_len(h->marks);
-  Mark        *old_marks = h->marks;
-  h->marks               = NULL;
-  Status const status    = arr_reserve(h->marks, count + h->count);
-  REQUIRE_WITH_MSG(status == OK, "Allocation failed.");
-  uint64_t     prev    = 0;
-  size_t const n_marks = arr_len(old_marks);
-  for (size_t i = 0; i < n_marks; ++i) {
-    REQUIRE_WITH_MSG(old_marks[i].depth < 255, "Depth cannot exceed 255");
-    uint8_t const  new_depth = old_marks[i].depth + 1;
-    uint64_t const current   = old_marks[i].pos;
-    for (size_t j = prev; j < current; ++j) {
-      Mark const mark = {.depth = 0, .pos = j};
-      arr_push(h->marks, mark);
-    }
-    Mark const mark = {.depth = new_depth, .pos = current};
-    arr_push(h->marks, mark);
-    prev = current + 1;
-  }
-  size_t const n_items = h->count;
-  for (size_t j = prev; j < n_items; ++j) {
-    Mark const mark = {.depth = 0, .pos = j};
-    arr_push(h->marks, mark);
-  }
-  arr_free(old_marks);
-  _deck_calc_strides(h);
-}
-
-void deck_simplify(void *ptr)
-{
-  _DeckHeader *h = _deck_header(ptr);
-  if (h == NULL)
-    return;
-  uint8_t      remap[UINT8_MAX + 1] = {0};
-  size_t const d_max                = arr_is_empty(h->marks) ? 0 : h->marks[0].depth;
-  {
-    Mark *end = arr_end(h->marks);
-    for (Mark *m = h->marks; m < end; ++m) {
-      remap[m->depth] = 1;
-    }
-  }
-  {  // Do a prefix sum scan to get the remapped depths.
-    uint8_t              acc = 0;
-    uint8_t const *const end = remap + d_max + 1;
-    for (uint8_t *r = remap; r < end; ++r) {
-      uint8_t const prev = acc;
-      acc += *r;
-      *r = prev;
-    }
-  }
-  {  // Replace the mark depth with new values.
-    Mark *end = arr_end(h->marks);
-    for (Mark *m = h->marks; m < end; ++m) {
-      m->depth = remap[m->depth];
-    }
-  }
-  _deck_calc_strides(h);
 }

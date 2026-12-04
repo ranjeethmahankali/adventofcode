@@ -64,13 +64,9 @@ mod y2024;
 mod y2025;
 mod y2026;
 
-/// Whether any filter selects the case with this name. No filters select everything.
+/// Whether the name contains any of the filters. No filters select everything.
 fn is_selected(filters: &[String], name: &str) -> bool {
-    filters.is_empty()
-        || filters.iter().any(|f| {
-            name.strip_prefix(f.as_str())
-                .is_some_and(|rest| rest.is_empty() || rest.starts_with("::"))
-        })
+    filters.is_empty() || filters.iter().any(|f| name.contains(f.as_str()))
 }
 
 /// The selected cases from `all`, in registration order.
@@ -151,10 +147,8 @@ Options:
   -h, --help Print this help
 
 Filters:
-  Each FILTER selects cases by name, e.g. `2026`, `2026::day_4` or
-  `2026::day_4::t_part_1`. A filter matches a name exactly or any name under it,
-  so `2026::day_1` matches `2026::day_1::t_part_1` but not `2026::day_10`.
-  With no filters, every case runs.";
+  A case runs if its name contains any FILTER, e.g. `2026`, `2026::day_4` or
+  `2026::day_4::t_part_1`. With no filters, every case runs.";
 
     let (mut tests, mut benches, mut filters) = (false, false, Vec::new());
     for arg in std::env::args().skip(1) {

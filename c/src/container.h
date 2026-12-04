@@ -63,9 +63,9 @@ Status _arr_remove_impl(void *ptr, size_t const idx, size_t const elemsize);
 /**
  * Push a new value to the end of the array.
  */
-#define arr_push(ptr, val)                              \
-  (((ptr) = _arr_grow(ptr, sizeof *(ptr)))              \
-     ? ((ptr)[_arr_header((ptr))->count++] = (val), OK) \
+#define arr_push(ptr, val)                                                       \
+  (((ptr) = _arr_grow(ptr, sizeof *(ptr)))                                       \
+     ? ((ptr)[_arr_header((ptr))->count] = (val), ++_arr_header((ptr))->count, OK) \
      : ALLOC_FAILED)
 
 /**
@@ -77,10 +77,9 @@ Status _arr_remove_impl(void *ptr, size_t const idx, size_t const elemsize);
  * Removes the element at the index idx from the array. This is faster than arr_remove,
  * but doesn't preserve the order of the elements.
  */
-#define arr_swap_remove(ptr, idx)                                \
-  (((ptr) != NULL && (idx) < arr_len(ptr))                       \
-     ? ((ptr)[(idx)] = (ptr)[--(_arr_header((ptr))->count)], OK) \
-     : OUT_OF_BOUNDS)
+Status _arr_swap_remove_impl(void *ptr, size_t const idx, size_t const elemsize);
+
+#define arr_swap_remove(ptr, idx) _arr_swap_remove_impl((ptr), (idx), sizeof *(ptr))
 
 void *_arr_grow_capacity(void *ptr, size_t const elemsize, size_t const nelems);
 
@@ -180,9 +179,9 @@ size_t _que_pushed_back(void *ptr);
  * Push the new value to the back of the queue. Status is returned indicating whether the
  * operation was successful.
  */
-#define que_push(ptr, val)                          \
-  (((ptr) = _que_push_grow(ptr, sizeof *(ptr)))     \
-     ? ((ptr)[_que_pushed_back((ptr))] = (val), OK) \
+#define que_push(ptr, val)                                                     \
+  (((ptr) = _que_push_grow(ptr, sizeof *(ptr)))                                \
+     ? ((ptr)[_que_header((ptr))->back] = (val), _que_pushed_back((ptr)), OK) \
      : ALLOC_FAILED)
 
 size_t _que_popped_front(void *ptr);
@@ -256,9 +255,9 @@ size_t _hmap_insert_str_impl(void **ptr, size_t const kvsize, char const *key);
  */
 #define hmap_put(ptr, k, v)                                                  \
   do {                                                                       \
-    size_t const idx =                                                       \
+    size_t const _hmap_put_idx_ =                                            \
       _hmap_insert_bin_impl((void **)&(ptr), sizeof *(ptr), &(k), sizeof k); \
-    (ptr)[idx].value = (v);                                                  \
+    (ptr)[_hmap_put_idx_].value = (v);                                       \
   } while (0)
 
 /**
@@ -266,8 +265,9 @@ size_t _hmap_insert_str_impl(void **ptr, size_t const kvsize, char const *key);
  */
 #define hmap_str_put(ptr, k, v)                                                  \
   do {                                                                           \
-    size_t const idx = _hmap_insert_str_impl((void **)&(ptr), sizeof *(ptr), k); \
-    (ptr)[idx].value = (v);                                                      \
+    size_t const _hmap_put_idx_ =                                                \
+      _hmap_insert_str_impl((void **)&(ptr), sizeof *(ptr), k);                  \
+    (ptr)[_hmap_put_idx_].value = (v);                                           \
   } while (0)
 
 /**
@@ -533,66 +533,3 @@ char *sv_rfind(StrView sv, char const c);
 StrView sv_slice(StrView sv, size_t const start, size_t const end);
 
 bool sv_eq(StrView const a, StrView const b);
-
-// ========== Deck ==========
-
-typedef struct
-{
-  uint8_t  depth;
-  uint64_t pos;
-} Mark;
-
-typedef struct
-{
-  Mark     *marks;
-  uint64_t *stride_offset;
-  uint64_t *strides;
-  size_t   *pegs;
-  size_t    count;
-  size_t    capacity;
-} _DeckHeader;
-
-static inline _DeckHeader *_deck_header(void *ptr)
-{
-  _DeckHeader *h = (_DeckHeader *)ptr;
-  if (h)
-    return --h;
-  return NULL;
-}
-
-void _deck_free_impl(void *ptr);
-
-#define deck_free(ptr) (_deck_free_impl((ptr)), (ptr) = NULL)
-
-uint8_t deck_max_depth(void *deck);
-
-static inline size_t deck_len(void *deck)
-{
-  _DeckHeader *h = _deck_header(deck);
-  if (h)
-    return h->count;
-  return 0;
-}
-
-static inline bool deck_is_empty(void *deck)
-{ return deck_len(deck) == 0; }
-
-void *_deck_push_impl(void *ptr, void *item, size_t const itemsize, uint8_t const depth);
-
-#define deck_push(ptr, item, depth) \
-  (((ptr) = _deck_push_impl((ptr), &(item), sizeof(*ptr), (depth))) ? OK : ALLOC_FAILED)
-
-void deck_clear(void *ptr);
-
-void *_deck_grow_capacity(void *ptr, size_t const itemsize, size_t const n);
-
-#define deck_reserve(ptr, size)                                \
-  (((ptr) = _deck_grow_capacity((ptr), sizeof *(ptr), (size))) \
-     ? OK                                                      \
-     : ((size) == 0 ? OK : ALLOC_FAILED))
-
-void deck_flatten(void *ptr);
-
-void deck_graft(void *ptr);
-
-void deck_simplify(void *ptr);
