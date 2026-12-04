@@ -1,0 +1,11 @@
+[package]
+name = "aoc_rust"
+version = "0.1.0"
+edition = "2024"
+description = "Solutions to advent of code puzzles, written in Rust"
+
+[dependencies]
+disjoint = "0.8"
+itertools = "0.14"
+rayon = "1.11"
+regex = "1.12"
