@@ -1028,3 +1028,41 @@ bool sv_eq(StrView const a, StrView const b)
   }
   return memcmp(a.start, b.start, n) == 0;
 }
+
+// ========== File ==========
+
+char const *read_file_contents(char const *path)
+{
+  char   *result = NULL;
+  FILE   *f      = fopen(path, "rb");
+  int64_t count  = 0;
+  if (f == NULL) {
+    goto defer;
+  }
+  if (fseek(f, 0, SEEK_END) < 0) {
+    goto defer;
+  }
+#ifndef _WIN32
+  count = ftell(f);
+#else
+  m = _telli64(_fileno(f));
+#endif
+  if (count < 0) {
+    goto defer;
+  }
+  if (fseek(f, 0, SEEK_SET) < 0) {
+    goto defer;
+  }
+  arr_resize(result, count);
+  size_t const n_items = fread(result, count, 1, f);
+  if (ferror(f) || n_items != 1) {
+    fprintf(stderr, "Unable to read file %s\n", path);
+    arr_free(result);
+    goto defer;
+  }
+defer:
+  if (f) {
+    fclose(f);
+  }
+  return result;
+}

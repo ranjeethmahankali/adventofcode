@@ -143,8 +143,8 @@ Status _arr_remove_impl(void *ptr, size_t const idx, size_t const elemsize);
 /**
  * Push a new value to the end of the array.
  */
-#define arr_push(ptr, val)                                                       \
-  (((ptr) = _arr_grow(ptr, sizeof *(ptr)))                                       \
+#define arr_push(ptr, val)                                                         \
+  (((ptr) = _arr_grow(ptr, sizeof *(ptr)))                                         \
      ? ((ptr)[_arr_header((ptr))->count] = (val), ++_arr_header((ptr))->count, OK) \
      : ALLOC_FAILED)
 
@@ -259,8 +259,8 @@ size_t _que_pushed_back(void *ptr);
  * Push the new value to the back of the queue. Status is returned indicating whether the
  * operation was successful.
  */
-#define que_push(ptr, val)                                                     \
-  (((ptr) = _que_push_grow(ptr, sizeof *(ptr)))                                \
+#define que_push(ptr, val)                                                    \
+  (((ptr) = _que_push_grow(ptr, sizeof *(ptr)))                               \
      ? ((ptr)[_que_header((ptr))->back] = (val), _que_pushed_back((ptr)), OK) \
      : ALLOC_FAILED)
 
@@ -343,11 +343,11 @@ size_t _hmap_insert_str_impl(void **ptr, size_t const kvsize, char const *key);
 /**
  * Same as `hmap_put`, but works when the key is a string.
  */
-#define hmap_str_put(ptr, k, v)                                                  \
-  do {                                                                           \
-    size_t const _hmap_put_idx_ =                                                \
-      _hmap_insert_str_impl((void **)&(ptr), sizeof *(ptr), k);                  \
-    (ptr)[_hmap_put_idx_].value = (v);                                           \
+#define hmap_str_put(ptr, k, v)                                 \
+  do {                                                          \
+    size_t const _hmap_put_idx_ =                               \
+      _hmap_insert_str_impl((void **)&(ptr), sizeof *(ptr), k); \
+    (ptr)[_hmap_put_idx_].value = (v);                          \
   } while (0)
 
 /**
@@ -425,7 +425,9 @@ void _hmap_remove_str_impl(void *ptr, size_t const kvsize, char const *key);
  * @return bool True if the hash map is empty.
  */
 static inline bool hmap_is_empty(void *ptr)
-{ return hmap_len(ptr) == 0; }
+{
+  return hmap_len(ptr) == 0;
+}
 
 // ========== Hash set - most functionality just reuses hashmaps. ==========
 
@@ -452,7 +454,9 @@ static inline bool hmap_is_empty(void *ptr)
  * @return size_t
  */
 static inline size_t hset_len(void *ptr)
-{ return hmap_len(ptr); }
+{
+  return hmap_len(ptr);
+}
 
 /**
  * Reserve space for the given number of elements in the hash set.
@@ -493,7 +497,9 @@ static inline size_t hset_len(void *ptr)
  * @return bool True if the hash set is empty.
  */
 static inline bool hset_is_empty(void *ptr)
-{ return hset_len(ptr) == 0; }
+{
+  return hset_len(ptr) == 0;
+}
 
 // ========== String ==========
 
@@ -562,7 +568,9 @@ char *_str_push_str_impl(char *, char const *);
  * @return bool Flag indicating if the string is empty.
  */
 static inline bool str_is_empty(void *ptr)
-{ return str_len(ptr) == 0; }
+{
+  return str_len(ptr) == 0;
+}
 
 bool str_eq(char *const a, char *const b);
 
@@ -578,7 +586,9 @@ typedef struct
   (((sv).start == NULL || (sv).end == NULL) ? 0 : (size_t)((sv).end - (sv).start))
 
 static inline bool sv_is_empty(StrView const sv)
-{ return sv.start == sv.end || sv.start == NULL || sv.end == NULL; }
+{
+  return sv.start == sv.end || sv.start == NULL || sv.end == NULL;
+}
 
 StrView sv_from_str(char *str);
 
@@ -587,7 +597,9 @@ StrView sv_trim_left(StrView sv);
 StrView sv_trim_right(StrView sv);
 
 static inline StrView sv_trim(StrView sv)
-{ return sv_trim_left(sv_trim_right(sv)); }
+{
+  return sv_trim_left(sv_trim_right(sv));
+}
 
 bool sv_starts_with(StrView const sv, char const *const prefix);
 
@@ -606,10 +618,16 @@ StrView sv_split_at_delim(StrView *sv, char const delim);
 char *sv_find(StrView sv, char const c);
 
 static inline bool sv_contains_char(StrView sv, char const c)
-{ return sv_find(sv, c) != NULL; }
+{
+  return sv_find(sv, c) != NULL;
+}
 
 char *sv_rfind(StrView sv, char const c);
 
 StrView sv_slice(StrView sv, size_t const start, size_t const end);
 
 bool sv_eq(StrView const a, StrView const b);
+
+// ========== File ==========
+
+char const *read_file_contents(char const *path);

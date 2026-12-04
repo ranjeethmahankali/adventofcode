@@ -10,7 +10,7 @@
 #include "case.h"
 #include "util.h"
 
-void register_0000(Case **tests, Case **benches);
+void register_2026(Case **tests, Case **benches);
 
 static char const USAGE[] =
   "Usage: aoc_c [--test] [--bench] [FILTER]...\n"
@@ -109,7 +109,8 @@ static void run_benches(Case *cases, int width)
     fmt_duration(median, sizeof median, times[arr_len(times) / 2]);
     int const min_pad    = 10 - (int)strlen(min) + (strstr(min, "µ") ? 1 : 0);
     int const median_pad = 10 - (int)strlen(median) + (strstr(median, "µ") ? 1 : 0);
-    printf("%*s%s  %*s%s  %6zu\n", min_pad, "", min, median_pad, "", median, arr_len(times));
+    printf(
+      "%*s%s  %*s%s  %6zu\n", min_pad, "", min, median_pad, "", median, arr_len(times));
   }
   arr_free(times);
   printf("\n");
@@ -144,7 +145,7 @@ int main(int argc, char **argv)
     tests = benches = true;
 
   Case *all_tests = NULL, *all_benches = NULL;
-  register_0000(&all_tests, &all_benches);
+  register_2026(&all_tests, &all_benches);
 
   Case *selected_tests   = tests ? select_cases(all_tests, filters, n_filters) : NULL;
   Case *selected_benches = benches ? select_cases(all_benches, filters, n_filters) : NULL;
