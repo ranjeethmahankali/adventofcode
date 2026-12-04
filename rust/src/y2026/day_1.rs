@@ -74,15 +74,15 @@ Analyze your list of IDs again. What do you get if you multiply together the thr
 
 */
 
-use std::collections::{BTreeMap, btree_map::Entry};
+use std::collections::{HashMap, hash_map::Entry};
 
 use crate::Case;
 
 pub const TESTS: &[Case] = cases![t_part_1_and_2];
 pub const BENCHES: &[Case] = cases![b_part_1_and_2];
 
-fn solve(input: &str) -> (usize, usize) {
-    let mut counts = BTreeMap::<u32, usize>::new();
+fn solve(input: &str) -> (u32, u32) {
+    let mut counts = HashMap::<u32, u32>::new();
     for id in input
         .trim()
         .lines()
@@ -97,16 +97,28 @@ fn solve(input: &str) -> (usize, usize) {
             }
         }
     }
-    let mut counts = counts.into_iter().collect::<Vec<_>>();
-    counts.sort_by_key(|(_id, n)| *n);
+    let mut counts = counts.into_iter();
+    let mut high = [
+        counts.next().unwrap(),
+        counts.next().unwrap(),
+        counts.next().unwrap(),
+    ];
+    high.sort_by_key(|(_, n)| *n);
+    let mut low = high.clone();
+    low.reverse();
+    for (id, count) in counts {
+        if count > high[0].1 {
+            high[0] = (id, count);
+            high.sort_by_key(|(_, n)| *n);
+        }
+        if count < low[0].1 {
+            low[0] = (id, count);
+            low.sort_by_key(|(_, n)| std::cmp::Reverse(*n));
+        }
+    }
     (
-        counts
-            .iter()
-            .rev()
-            .take(3)
-            .map(|(id, _)| *id as usize)
-            .product(),
-        counts.iter().take(3).map(|(id, _)| *id as usize).product(),
+        high.iter().map(|(id, _)| *id).product(),
+        low.iter().map(|(id, _)| *id).product(),
     )
 }
 
