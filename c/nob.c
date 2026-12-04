@@ -5,7 +5,7 @@
 // nob.c or nob.h change.
 //
 // Every run:
-//   1. Writes build/compile_commands.json, for clangd.
+//   1. Writes compile_commands.json in the repository root, for clangd.
 //   2. Builds the unit tests (unit_tests.c) and runs them.
 //   3. Only if they pass, builds the solutions binary.
 // Everything is built with the same flags, with -O3.
@@ -19,7 +19,7 @@
 //   build/release/aoc_c           The solutions binary (next to the Rust one).
 //   build/release/_run_tests      The test runner.
 //   build/c/...                   Object files, mirroring c/src/.
-//   build/compile_commands.json   For clangd.
+//   compile_commands.json         For clangd.
 #define NOB_IMPLEMENTATION
 #include "nob.h"
 
@@ -91,7 +91,7 @@ static const char *obj_path(const char *src)
 // compile_commands.json use it, so they cannot disagree.
 static void compile_cmd(Nob_Cmd *cmd, const char *src)
 {
-  nob_cmd_append(cmd, "cc", "-std=c11", "-Wall", "-Wextra", "-O3", "-I" SRC_DIR);
+  nob_cmd_append(cmd, "cc", "-std=c11", "-Wall", "-Wextra", "-O3", "-I", SRC_DIR);
   nob_cmd_append(cmd, "-c", src, "-o", obj_path(src));
 }
 
@@ -158,7 +158,7 @@ static bool write_compile_commands(Target const *aoc, Target const *tests, Nob_C
   }
   nob_sb_append_cstr(&json, "\n]\n");
   bool const ok =
-    nob_write_entire_file(BUILD_DIR "/compile_commands.json", json.items, json.count);
+    nob_write_entire_file("compile_commands.json", json.items, json.count);
   nob_sb_free(json);
   nob_cmd_free(cmd);
   return ok;
