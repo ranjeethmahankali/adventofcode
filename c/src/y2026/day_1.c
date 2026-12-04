@@ -242,6 +242,6 @@ static void b_part_1_and_2()
 
 void register_2026_day_1(Case **tests, Case **benches)
 {
-  REQUIRE(arr_push(*tests, ((Case) {"2026_day1_part_1_and_2", t_part_1_and_2})) == OK);
-  REQUIRE(arr_push(*benches, ((Case) {"2026_day1_part_1_and_2", b_part_1_and_2})) == OK);
+  REQUIRE(arr_push(*tests, ((Case) {"2026_day_1_part_1_and_2", t_part_1_and_2})) == OK);
+  REQUIRE(arr_push(*benches, ((Case) {"2026_day_1_part_1_and_2", b_part_1_and_2})) == OK);
 }

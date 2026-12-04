@@ -204,8 +204,10 @@ fn part_2(input: &str) -> usize {
         .iter()
         .enumerate()
         .map(|(i, (x, y))| {
+            let ymax = y + (rows as isize - y).min(*x) + 1;
             trees[(i + 1)..]
                 .iter()
+                .take_while(move |(_cx, cy)| *cy < ymax)
                 .filter(|(cx, cy)| -> bool {
                     let (dx, dy) = (y - cy, cx - x);
                     cx > x

@@ -163,6 +163,7 @@ Analyze your map again. Allowing for rotated squares, how many squares does the 
 
 #include <case.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 #include <util.h>
 
@@ -183,12 +184,6 @@ typedef struct
 
 typedef struct
 {
-  int32_t x;
-  int32_t y;
-} Vector;
-
-typedef struct
-{
   Point      *trees;
   char const *map;
   uint32_t    cols;
@@ -197,13 +192,14 @@ typedef struct
 
 static Forest forest_parse(char const *input_str)
 {
-  size_t const   len   = strlen((char *)input_str);
-  char const    *end   = input_str + len;
-  char          *found = (char *)memchr(input_str, '\n', len);
-  uint32_t const cols  = (uint32_t)(found - input_str);
+  StrView        input = sv_trim(sv_from_str((char *)input_str));
+  size_t const   len   = sv_len(input);
+  char const    *end   = input.start + len;
+  char          *found = (char *)memchr(input.start, '\n', len);
+  uint32_t const cols  = (uint32_t)(found - input.start);
   Point         *trees = NULL;
   uint32_t       rows  = 0;
-  for (char const *row_start = input_str; row_start < end;
+  for (char const *row_start = input.start; row_start < end;
        row_start += (cols + 1), ++rows) {
     char const *row_end = row_start + cols;
     if (row_end < end) {
@@ -218,12 +214,12 @@ static Forest forest_parse(char const *input_str)
       REQUIRE_WITH_MSG(*c != '\n', "New line found in the middle of the row");
     }
   }
-  return (Forest) {.cols = cols, .rows = rows, .trees = trees, .map = input_str};
+  return (Forest) {.cols = cols, .rows = rows, .trees = trees, .map = input.start};
 }
 
 static bool forest_has_tree_at(Forest *f, uint32_t const x, uint32_t const y)
 {
-  return f->map[(f->cols + 1) * y + x] == '#';
+  return x < f->cols && y < f->rows && f->map[(f->cols + 1) * y + x] == '#';
 }
 
 static void forest_free(Forest *f)
@@ -251,6 +247,37 @@ static uint32_t part_1(char const *input_str)
       if (forest_has_tree_at(&f, xright, ytop) &&
           forest_has_tree_at(&f, xleft, ybottom) &&
           forest_has_tree_at(&f, xright, ybottom)) {
+        ++square_count;
+      }
+    }
+  }
+  forest_free(&f);
+  return square_count;
+}
+
+static uint32_t part_2(char const *input_str)
+{
+  Forest   f            = forest_parse(input_str);
+  uint32_t square_count = 0;
+  for (Point *tree = f.trees; tree < arr_end(f.trees); ++tree) {
+    uint32_t yoffset = f.rows - tree->y;
+    if (tree->x < yoffset) {
+      yoffset = tree->x;
+    }
+    uint32_t const ymax = tree->y + yoffset + 1;
+    for (Point *next_tree = tree + 1; next_tree < arr_end(f.trees) && next_tree->y < ymax;
+         ++next_tree) {
+      if (next_tree->x <= tree->x) {
+        continue;
+      }
+      int32_t const dy = (int32_t)(next_tree->x) - (int32_t)(tree->x);
+      int32_t const dx = (int32_t)(tree->y) - (int32_t)(next_tree->y);
+      if (forest_has_tree_at(&f,
+                             (uint32_t)((int32_t)(tree->x) + dx),
+                             (uint32_t)((int32_t)(tree->y) + dy)) &&
+          forest_has_tree_at(&f,
+                             (uint32_t)((int32_t)(next_tree->x) + dx),
+                             (uint32_t)((int32_t)(next_tree->y) + dy))) {
         ++square_count;
       }
     }
@@ -317,6 +344,61 @@ static void t_part_1()
   REQUIRE(part_1(input) == 340);
 }
 
+static void t_part_2()
+{
+  REQUIRE(1 == part_2("#...#\n"
+                      ".....\n"
+                      ".....\n"
+                      ".....\n"
+                      "#...#\n"));
+  REQUIRE(1 == part_2(".#...\n"
+                      "....#\n"
+                      ".....\n"
+                      "#....\n"
+                      "...#.\n"));
+  REQUIRE(1 == part_2("..#..\n"
+                      ".....\n"
+                      "#...#\n"
+                      ".....\n"
+                      "..#..\n"));
+  REQUIRE(1 == part_2("....#..\n"
+                      ".......\n"
+                      "#......\n"
+                      ".......\n"
+                      "......#\n"
+                      ".......\n"
+                      "..#....\n"));
+  REQUIRE(6 == part_2("#..#..#\n"
+                      ".......\n"
+                      ".......\n"
+                      "#..#..#\n"
+                      ".......\n"
+                      ".......\n"
+                      "#..#..#\n"));
+  REQUIRE(6 == part_2("..#....\n"
+                      "....#..\n"
+                      ".#....#\n"
+                      "...#...\n"
+                      "#....#.\n"
+                      "..#....\n"
+                      "....#..\n"));
+  REQUIRE(5 == part_2("#.###\n"
+                      ".##.#\n"
+                      "##.##\n"
+                      ".#.#.\n"
+                      ".##.#\n"));
+  REQUIRE(196 == part_2("#######\n"
+                        "#######\n"
+                        "#######\n"
+                        "#######\n"
+                        "#######\n"
+                        "#######\n"
+                        "#######\n"));
+  char const *input = read_input_once();
+  REQUIRE(input != NULL);
+  REQUIRE(part_2(input) == 1353);
+}
+
 static void b_part_1()
 {
   char const *input = read_input_once();
@@ -325,10 +407,18 @@ static void b_part_1()
   black_box(&answer);
 }
 
+static void b_part_2()
+{
+  char const *input = read_input_once();
+  REQUIRE(input != NULL);
+  uint32_t answer = part_2(input);
+  black_box(&answer);
+}
+
 void register_2026_day_3(Case **tests, Case **benches)
 {
-  REQUIRE(arr_push(*tests, ((Case) {"2026_day3_part_1", t_part_1})) == OK);
-  REQUIRE(arr_push(*benches, ((Case) {"2026_day3_part_1", b_part_1})) == OK);
-  // REQUIRE(arr_push(*tests, ((Case) {"2026_days_part_2", t_part_2})) == OK);
-  // REQUIRE(arr_push(*benches, ((Case) {"2026_day2_part_2", b_part_2})) == OK);
+  REQUIRE(arr_push(*tests, ((Case) {"2026_day_3_part_1", t_part_1})) == OK);
+  REQUIRE(arr_push(*benches, ((Case) {"2026_day_3_part_1", b_part_1})) == OK);
+  REQUIRE(arr_push(*tests, ((Case) {"2026_day_3_part_2", t_part_2})) == OK);
+  REQUIRE(arr_push(*benches, ((Case) {"2026_day_3_part_2", b_part_2})) == OK);
 }
