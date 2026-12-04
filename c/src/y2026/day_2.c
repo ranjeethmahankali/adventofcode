@@ -100,7 +100,7 @@ static inline char const *read_input_once()
   return INPUT;
 }
 
-static inline char convert_instruction(char c)
+static inline uint8_t convert_instruction(char c)
 {
   switch (c) {
   case 'r':
@@ -125,8 +125,8 @@ static uint32_t part_1(char const *input_str)
   StrView  input   = sv_trim(sv_from_str((char *)input_str));
   uint32_t current = 0;
   for (char *c = input.start; c < input.end; ++c) {
-    char       target = convert_instruction(*c);
-    char const pos    = (char)(current % 6);
+    uint8_t       target = convert_instruction(*c);
+    uint8_t const pos    = (uint8_t)(current % 6);
     if (target <= pos) {
       target += 6;
     }
@@ -135,11 +135,25 @@ static uint32_t part_1(char const *input_str)
   return current;
 }
 
-/* static uint32_t part_2(char const *input_str) */
-/* { */
-/*   REQUIRE(false); */
-/*   (void)input_str; */
-/* } */
+static uint32_t part_2(char const *input_str)
+{
+  StrView  input     = sv_trim(sv_from_str((char *)input_str));
+  uint32_t counts[6] = {0};
+  for (char *c = input.start; c < input.end; ++c) {
+    counts[(uint8_t)convert_instruction(*c)]++;
+  }
+  uint32_t total = counts[0] * 6;
+  uint8_t  pos   = 0;
+  // Visit the remaining counts in reverse.
+  for (uint8_t target = 5; target > 0; --target) {
+    if (counts[target] > 0) {
+      total += (counts[target] - 1) * 6 +
+               (uint32_t)(pos < target ? (target - pos) : (target + 6 - pos));
+      pos = target;
+    }
+  }
+  return total;
+}
 
 static void t_part_1()
 {
@@ -160,20 +174,29 @@ static void b_part_1()
   black_box(&answer);
 }
 
-/* static void t_part_2() */
-/* { */
-/*   REQUIRE(false); */
-/* } */
+static void t_part_2()
+{
+  REQUIRE(part_2("rybryb") == 32);
+  REQUIRE(part_2("vrvbvg") == 33);
+  REQUIRE(part_2("groovyyoyo") == 55);
+  REQUIRE(part_2("roygbvroygbvroygbv") == 103);
+  char const *input = read_input_once();
+  REQUIRE(input != NULL);
+  REQUIRE(part_2(input) == 5599);
+}
 
-/* static void b_part_2() */
-/* { */
-/*   REQUIRE(false); */
-/* } */
+static void b_part_2()
+{
+  char const *input = read_input_once();
+  REQUIRE(input != NULL);
+  uint32_t answer = part_2(input);
+  black_box(&answer);
+}
 
 void register_2026_day_2(Case **tests, Case **benches)
 {
   REQUIRE(arr_push(*tests, ((Case) {"2026_days_part_1", t_part_1})) == OK);
   REQUIRE(arr_push(*benches, ((Case) {"2026_day2_part_1", b_part_1})) == OK);
-  /* REQUIRE(arr_push(*tests, ((Case) {"2026_days_part_2", t_part_2})) == OK); */
-  /* REQUIRE(arr_push(*benches, ((Case) {"2026_day2_part_2", b_part_2})) == OK); */
+  REQUIRE(arr_push(*tests, ((Case) {"2026_days_part_2", t_part_2})) == OK);
+  REQUIRE(arr_push(*benches, ((Case) {"2026_day2_part_2", b_part_2})) == OK);
 }
