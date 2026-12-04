@@ -34,10 +34,16 @@ static inline uint32_t *parse(char const *input_str)
   return nums;
 }
 
-static int cmp_u32(void const *a, void const *b)
+typedef struct
 {
-  uint32_t const aval = *((uint32_t const *)a);
-  uint32_t const bval = *((uint32_t const *)b);
+  uint32_t key;
+  uint32_t value;
+} Count;
+
+static int cmp_count(void const *a, void const *b)
+{
+  uint32_t const aval = ((Count const *)a)->value;
+  uint32_t const bval = ((Count const *)b)->value;
   if (aval < bval) {
     return -1;
   }
@@ -51,63 +57,20 @@ static int cmp_u32(void const *a, void const *b)
 
 static void solve(char const *input_str, uint32_t output[2])
 {
-  uint32_t *nums = parse(input_str);
-  qsort(nums, arr_len(nums), sizeof(*nums), cmp_u32);
-  uint32_t low_count[3] = {UINT32_MAX, UINT32_MAX, UINT32_MAX}, high_count[3] = {0};
-  uint32_t low_best[3] = {0}, high_best[3] = {0};
-  uint32_t const *end = arr_end(nums);
-  for (uint32_t *it = nums; it < end;) {
-    uint32_t id    = *it;
-    uint32_t count = 0;
-    while (*(++it) == id) {
-      ++count;
-    }
-    {  // Check if this is top 3 lowest.
-      uint32_t inserted_at = 3;
-      for (uint32_t i = 0; i < 3; ++i) {
-        if (count < low_count[i]) {
-          low_count[i] = count;
-          low_best[i]  = id;
-          inserted_at  = i;
-          break;
-        }
-      }
-      for (uint32_t i = inserted_at; i < 2; ++i) {  // Sort the top 3 if needed.
-        if (low_count[i] < low_count[i + 1]) {
-          uint32_t temp    = low_count[i];
-          low_count[i]     = low_count[i + 1];
-          low_count[i + 1] = temp;
-          temp             = low_best[i];
-          low_best[i]      = low_best[i + 1];
-          low_best[i + 1]  = temp;
-        }
-      }
-    }
-    {  // Check if this is top 3 highest.
-      uint32_t inserted_at = 3;
-      for (uint32_t i = 0; i < 3; ++i) {
-        if (count > high_count[i]) {
-          high_count[i] = count;
-          high_best[i]  = id;
-          inserted_at   = i;
-          break;
-        }
-      }
-      for (uint32_t i = inserted_at; i < 2; ++i) {  // Sort the top 3 if needed.
-        if (high_count[i] > high_count[i + 1]) {
-          uint32_t temp     = high_count[i];
-          high_count[i]     = high_count[i + 1];
-          high_count[i + 1] = temp;
-          temp              = high_best[i];
-          high_best[i]      = high_best[i + 1];
-          high_best[i + 1]  = temp;
-        }
-      }
-    }
+  uint32_t       *nums   = parse(input_str);
+  uint32_t const *end    = arr_end(nums);
+  Count          *counts = NULL;
+  for (uint32_t *it = nums; it < end; ++it) {
+    Count *entry = hmap_get_or_put(counts, *it, 0);
+    entry->value += 1;
   }
-  // Compute products.
-  output[0] = high_best[0] * high_best[1] * high_best[2];
-  output[1] = low_best[0] * low_best[1] * low_best[2];
+  // Sort the counts. The hashtable will go out of sync, but we don't care anymore.
+  size_t const n_counts = hmap_len(counts);
+  qsort(counts, n_counts, sizeof(Count), cmp_count);
+  output[1] = counts[0].key * counts[1].key * counts[2].key;
+  output[0] =
+    counts[n_counts - 1].key * counts[n_counts - 2].key * counts[n_counts - 3].key;
+  hmap_free(counts);
 }
 
 static const char EXAMPLE[] =

@@ -774,7 +774,8 @@ void test_que_capacity_and_growth(void)
     Status result = que_push(q, i);
     REQUIRE_WITH_MSG(result == OK, "Push should succeed during growth");
   }
-  REQUIRE_WITH_MSG(que_len(q) == (size_t)GROWTH_SIZE, "Queue should have all pushed elements");
+  REQUIRE_WITH_MSG(que_len(q) == (size_t)GROWTH_SIZE,
+                   "Queue should have all pushed elements");
   // Pop some elements to create gap but don't compact
   int       val       = 0;
   const int POP_COUNT = 5;
@@ -2335,7 +2336,8 @@ void test_hmap_large_scale_operations(void)
   for (int i = 0; i < LARGE_SIZE; i++) {
     hmap_put(map, i, i * 3 + 7);
   }
-  REQUIRE_WITH_MSG(hmap_len(map) == (size_t)LARGE_SIZE, "Should contain all large-scale entries");
+  REQUIRE_WITH_MSG(hmap_len(map) == (size_t)LARGE_SIZE,
+                   "Should contain all large-scale entries");
   HMapStats stats = _hmap_stats(map);
   REQUIRE_WITH_MSG(stats.n_used == (size_t)LARGE_SIZE,
                    "Should have correct number of used slots");
@@ -2773,7 +2775,8 @@ void test_hset_large_scale(void)
   for (int i = 0; i < SIZE; i++) {
     hset_put(set, i);
   }
-  REQUIRE_WITH_MSG(hset_len(set) == (size_t)SIZE, "Set should contain all added elements");
+  REQUIRE_WITH_MSG(hset_len(set) == (size_t)SIZE,
+                   "Set should contain all added elements");
   // Verify all elements are present
   for (int i = 0; i < SIZE; i++) {
     REQUIRE_WITH_MSG(hset_contains(set, i), "Set should contain all added elements");
@@ -4496,6 +4499,73 @@ void test_hmap_reserve_zero(void)
 
 // Entries live in one contiguous block, so iterating is a plain loop over the pointer,
 // including after removals (which move the last entry into the gap) and growth.
+// The returned pointer must be valid even when the insert allocates or grows the map.
+void test_hmap_get_or_put(void)
+{
+  typedef struct
+  {
+    int key;
+    int value;
+  } Entry;
+  Entry *map = NULL;
+  for (int k = 0; k < 100000; ++k) {
+    Entry *e = hmap_get_or_put(map, k, -7);
+    REQUIRE(e == hmap_get(map, k));
+    REQUIRE(e->key == k);
+    REQUIRE(e->value == -7);  // A new key gets the value passed in.
+    e->value = k * 2;
+  }
+  REQUIRE(hmap_len(map) == 100000);
+  for (int k = 0; k < 100000; ++k) {
+    Entry *e = hmap_get_or_put(map, k, -7);  // Existing key: value isn't overwritten.
+    REQUIRE(e == hmap_get(map, k));
+    REQUIRE(e->value == k * 2);
+  }
+  REQUIRE(hmap_len(map) == 100000);
+  // Removing moves the last entry into the gap, leaving its old bytes past the end. New
+  // entries reuse that space and must still get the value passed in.
+  for (int k = 0; k < 100000; k += 2)
+    hmap_remove(map, k);
+  for (int k = 100000; k < 150000; ++k) {
+    Entry *e = hmap_get_or_put(map, k, -7);
+    REQUIRE(e->key == k && e->value == -7);
+    e->value = k * 2;
+  }
+  REQUIRE(hmap_len(map) == 100000);
+  hmap_free(map);
+}
+
+void test_hmap_str_get_or_put(void)
+{
+  typedef struct
+  {
+    char const *key;
+    int         value;
+  } Entry;
+  enum
+  {
+    N = 5000
+  };
+  static char keys[N][16];  // The map borrows the key strings, so keep them alive.
+  Entry      *map = NULL;
+  for (int k = 0; k < N; ++k) {
+    snprintf(keys[k], sizeof keys[k], "k%d", k);
+    Entry *e = hmap_str_get_or_put(map, keys[k], -7);
+    REQUIRE(e == hmap_str_get(map, keys[k]));
+    REQUIRE(strcmp(e->key, keys[k]) == 0);
+    REQUIRE(e->value == -7);  // A new key gets the value passed in.
+    e->value = k;
+  }
+  REQUIRE(hmap_len(map) == N);
+  for (int k = 0; k < N; ++k) {
+    Entry *e = hmap_str_get_or_put(map, keys[k], -7);  // Existing key: not overwritten.
+    REQUIRE(e == hmap_str_get(map, keys[k]));
+    REQUIRE(e->value == k);
+  }
+  REQUIRE(hmap_len(map) == N);
+  hmap_free(map);
+}
+
 void test_hmap_entries_are_contiguous(void)
 {
   typedef struct
@@ -4663,6 +4733,8 @@ int main(void)
     TEST_CASE(test_sv_slice_out_of_range_indices),
     TEST_CASE(test_hmap_reserve_zero),
     TEST_CASE(test_hmap_entries_are_contiguous),
+    TEST_CASE(test_hmap_get_or_put),
+    TEST_CASE(test_hmap_str_get_or_put),
   };
   size_t const n = sizeof tests / sizeof tests[0];
   run_tests(tests, n, case_name_width(tests, n));

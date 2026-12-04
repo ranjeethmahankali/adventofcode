@@ -303,6 +303,11 @@ typedef struct
   _HashBucket *buckets;
   _HashBucket *temp_buckets;
   size_t      *slots;
+  // Set by every insert call: the index of the entry for the key, and whether the key was
+  // missing and has just been inserted. Read by the hmap_*put macros right after the
+  // call.
+  size_t last_index;
+  size_t last_inserted;
 } _HashTableHeader;
 
 static inline _HashTableHeader *_hmap_header(void *ptr)
@@ -321,34 +326,54 @@ void *_hmap_grow_size(void *ptr, size_t const kvsize, size_t nelems);
 #define hmap_reserve(ptr, size) \
   (((ptr) = _hmap_grow_size((ptr), sizeof *(ptr), (size))) ? OK : ALLOC_FAILED)
 
-size_t _hmap_insert_bin_impl(void       **ptr,
-                             size_t const kvsize,
-                             void        *keyptr,
-                             size_t const keysize);
+void _hmap_get_or_put_bin_impl(void       **ptr,
+                               size_t const kvsize,
+                               void        *keyptr,
+                               size_t const keysize);
 
-size_t _hmap_insert_str_impl(void **ptr, size_t const kvsize, char const *key);
+void _hmap_get_or_put_str_impl(void **ptr, size_t const kvsize, char const *key);
 
 /**
- * Insert the given key value pair into the hash table. The key should be provided as an
- * lvalue to allow for generic type safe functionality. Use this variant to insert keys
- * that are binary value types.
+ * Insert the given key value pair into the hash table, overwriting the value if the key
+ * is already present. The key should be provided as an lvalue to allow for generic type
+ * safe functionality. Use this variant to insert keys that are binary value types.
  */
-#define hmap_put(ptr, k, v)                                                  \
-  do {                                                                       \
-    size_t const _hmap_put_idx_ =                                            \
-      _hmap_insert_bin_impl((void **)&(ptr), sizeof *(ptr), &(k), sizeof k); \
-    (ptr)[_hmap_put_idx_].value = (v);                                       \
+#define hmap_put(ptr, k, v)                                                    \
+  do {                                                                         \
+    _hmap_get_or_put_bin_impl((void **)&(ptr), sizeof *(ptr), &(k), sizeof k); \
+    (ptr)[_hmap_header((ptr))->last_index].value = (v);                        \
   } while (0)
+
+/**
+ * Same as `hmap_put`, except it doesn't overwrite the value if the key is already
+ * present, and it returns a pointer to the entry for the key. The comma operators make
+ * sure `ptr` is read only after the insert, which may move the map.
+ */
+#define hmap_get_or_put(ptr, k, v)                                            \
+  (_hmap_get_or_put_bin_impl((void **)&(ptr), sizeof *(ptr), &(k), sizeof k), \
+   _hmap_header((ptr))->last_inserted                                         \
+     ? (void)((ptr)[_hmap_header((ptr))->last_index].value = (v))             \
+     : (void)0,                                                               \
+   (ptr) + _hmap_header((ptr))->last_index)
 
 /**
  * Same as `hmap_put`, but works when the key is a string.
  */
-#define hmap_str_put(ptr, k, v)                                 \
-  do {                                                          \
-    size_t const _hmap_put_idx_ =                               \
-      _hmap_insert_str_impl((void **)&(ptr), sizeof *(ptr), k); \
-    (ptr)[_hmap_put_idx_].value = (v);                          \
+#define hmap_str_put(ptr, k, v)                                     \
+  do {                                                              \
+    _hmap_get_or_put_str_impl((void **)&(ptr), sizeof *(ptr), (k)); \
+    (ptr)[_hmap_header((ptr))->last_index].value = (v);             \
   } while (0)
+
+/**
+ * Same as `hmap_get_or_put`, but works when the key is a string.
+ */
+#define hmap_str_get_or_put(ptr, k, v)                             \
+  (_hmap_get_or_put_str_impl((void **)&(ptr), sizeof *(ptr), (k)), \
+   _hmap_header((ptr))->last_inserted                              \
+     ? (void)((ptr)[_hmap_header((ptr))->last_index].value = (v))  \
+     : (void)0,                                                    \
+   (ptr) + _hmap_header((ptr))->last_index)
 
 /**
  * @brief Get the length of the hash map. This is the number of entries in the hash map.
@@ -434,17 +459,17 @@ static inline bool hmap_is_empty(void *ptr)
 /**
  * Insert the value into the hash set. Must be a value type.
  */
-#define hset_put(ptr, val)                                                     \
-  do {                                                                         \
-    _hmap_insert_bin_impl((void **)&(ptr), sizeof *(ptr), &(val), sizeof val); \
+#define hset_put(ptr, val)                                                         \
+  do {                                                                             \
+    _hmap_get_or_put_bin_impl((void **)&(ptr), sizeof *(ptr), &(val), sizeof val); \
   } while (0)
 
 /**
  * Insert a string into the hash map.
  */
-#define hset_str_put(ptr, val)                                  \
-  do {                                                          \
-    _hmap_insert_str_impl((void **)&(ptr), sizeof *(ptr), val); \
+#define hset_str_put(ptr, val)                                      \
+  do {                                                              \
+    _hmap_get_or_put_str_impl((void **)&(ptr), sizeof *(ptr), val); \
   } while (0)
 
 /**

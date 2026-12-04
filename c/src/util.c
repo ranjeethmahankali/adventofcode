@@ -526,10 +526,12 @@ static inline void *_hmap_grow_if_needed(void *ptr, size_t const kvsize)
   return ptr;
 }
 
-size_t _hmap_insert_bin_impl(void       **ptr,
-                             size_t const kvsize,
-                             void        *keyptr,
-                             size_t const keysize)
+// Inserts the key if it's missing, and records the entry's index and whether it was
+// inserted in the header (`last_index`, `last_inserted`) for the hmap_*put macros.
+void _hmap_get_or_put_bin_impl(void       **ptr,
+                               size_t const kvsize,
+                               void        *keyptr,
+                               size_t const keysize)
 {
   *ptr                   = _hmap_grow_if_needed(*ptr, kvsize);
   _HashTableHeader *h    = _hmap_header(*ptr);
@@ -539,7 +541,7 @@ size_t _hmap_insert_bin_impl(void       **ptr,
   switch (slot.type) {
   case INVALID:  // Should never happen.
     REQUIRE_WITH_MSG(false, "[ERROR] Hash map slots are all full.");
-    return SIZE_MAX;
+    return;
   case EMPTY: {
     size_t const index = h->n_used++;
     REQUIRE_WITH_MSG(h->n_used < h->n_total, "Hashmap is not the correct size");
@@ -547,15 +549,20 @@ size_t _hmap_insert_bin_impl(void       **ptr,
     h->buckets[slot.bucket].hash[slot.slot]  = hash;
     h->buckets[slot.bucket].index[slot.slot] = (ptrdiff_t)index;
     h->slots[index]                          = slot.bucket * HMAP_BUCKET_SIZE + slot.slot;
-    return index;
+    h->last_index                            = index;
+    h->last_inserted                         = true;
+    return;
   }
   case OCCUPIED:
-    return (size_t)h->buckets[slot.bucket].index[slot.slot];
+    h->last_index    = (size_t)h->buckets[slot.bucket].index[slot.slot];
+    h->last_inserted = false;
+    return;
   };
-  return SIZE_MAX;  // This should never happen.
+  REQUIRE_WITH_MSG(false, "Unreachable");
 }
 
-size_t _hmap_insert_str_impl(void **ptr, size_t const kvsize, char const *key)
+// Same as _hmap_get_or_put_bin_impl, for string keys.
+void _hmap_get_or_put_str_impl(void **ptr, size_t const kvsize, char const *key)
 {
   *ptr                   = _hmap_grow_if_needed(*ptr, kvsize);
   _HashTableHeader *h    = _hmap_header(*ptr);
@@ -565,21 +572,24 @@ size_t _hmap_insert_str_impl(void **ptr, size_t const kvsize, char const *key)
   switch (slot.type) {
   case INVALID:  // Should never happen.
     REQUIRE_WITH_MSG(false, "[ERROR] Hash map slots are all full.");
-    return SIZE_MAX;
+    return;
   case EMPTY: {
     size_t const index = h->n_used++;
     REQUIRE_WITH_MSG(h->n_used < h->n_total, "Hashmap is not the correct size");
     *(char const **)(void *)((char *)(*ptr) + index * kvsize) = key;
     h->buckets[slot.bucket].hash[slot.slot]                   = hash;
     h->buckets[slot.bucket].index[slot.slot]                  = (ptrdiff_t)index;
-    h->slots[index] = slot.bucket * HMAP_BUCKET_SIZE + slot.slot;
-    return index;
+    h->slots[index]  = slot.bucket * HMAP_BUCKET_SIZE + slot.slot;
+    h->last_index    = index;
+    h->last_inserted = true;
+    return;
   }
   case OCCUPIED:
-    return (size_t)h->buckets[slot.bucket].index[slot.slot];
+    h->last_index    = (size_t)h->buckets[slot.bucket].index[slot.slot];
+    h->last_inserted = false;
+    return;
   };
   REQUIRE_WITH_MSG(false, "Unreachable");
-  return SIZE_MAX;  // This should never happen.
 }
 
 size_t hmap_len(void *ptr)
