@@ -5,12 +5,12 @@
 //
 // Every run:
 //   1. Writes build/compile_commands.json, for clangd.
-//   2. Builds the container tests (test_*.c) and runs them.
+//   2. Builds the unit tests (unit_tests.c) and runs them.
 //   3. Only if they pass, builds the solutions binary.
 // Everything is built with the same flags, with -O3.
 //
 // Sources in src/:
-//   test_*.c                    Only in the test runner.
+//   unit_tests.c                Only in the test runner.
 //   main.c, year folders        Only in the solutions binary.
 //   Other top-level .c files    In both.
 //
@@ -67,7 +67,7 @@ static bool collect_sources(Nob_Walk_Entry entry)
     nob_da_append(walk->headers, src);
   }
   else if (nob_sv_end_with(path, ".c")) {
-    bool const is_test = strncmp(nob_path_name(rel), "test_", 5) == 0;
+    bool const is_test = strcmp(rel, "unit_tests.c") == 0;
     bool const is_main = strcmp(rel, "main.c") == 0 || strchr(rel, '/') != NULL;
     if (!is_test)
       nob_da_append(&walk->aoc->srcs, src);
@@ -207,7 +207,7 @@ int main(int argc, char **argv)
   NOB_GO_REBUILD_URSELF(argc, argv);
 
   Target aoc   = {.name = "solutions", .binary = BUILD_DIR "/release/aoc_c"};
-  Target tests = {.name = "container tests", .binary = BUILD_DIR "/release/_run_tests"};
+  Target tests = {.name = "unit tests", .binary = BUILD_DIR "/release/_run_tests"};
   if (!nob_mkdir_if_not_exists(BUILD_DIR) || !nob_mkdir_if_not_exists(OBJ_DIR) ||
       !nob_mkdir_if_not_exists(BUILD_DIR "/release"))
     return 1;
@@ -226,7 +226,7 @@ int main(int argc, char **argv)
   Nob_Cmd cmd = {0};
   nob_cmd_append(&cmd, tests.binary);
   if (!nob_cmd_run(&cmd)) {
-    nob_log(NOB_ERROR, "Container tests failed. Not building the solutions.");
+    nob_log(NOB_ERROR, "Unit tests failed. Not building the solutions.");
     return 1;
   }
 

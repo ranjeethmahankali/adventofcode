@@ -1,4 +1,4 @@
-#include "container.h"
+#include "util.h"
 
 #include <assert.h>
 #include <ctype.h>
@@ -10,8 +10,23 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "macros.h"
-#include "status.h"
+// ========== Status ==========
+
+int stat_printf(Status const s)
+{
+  switch (s) {
+  case OK:
+    return printf("[OK]");
+  case ALLOC_FAILED:
+    return printf("[ERROR] Failed to allocate memory");
+  case OUT_OF_BOUNDS:
+    return printf("[ERROR] Index is out of bounds");
+  default:  // Weird.
+    return -1;
+  }
+}
+
+// ========== Array ==========
 
 void *_arr_grow(void *ptr, size_t elemsize)
 {

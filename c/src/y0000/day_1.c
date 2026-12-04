@@ -4,8 +4,7 @@
 #include <stdio.h>
 
 #include "case.h"
-#include "container.h"
-#include "macros.h"
+#include "util.h"
 
 static uint64_t sum_to(uint64_t n)
 {

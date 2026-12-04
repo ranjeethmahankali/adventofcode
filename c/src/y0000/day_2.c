@@ -3,8 +3,7 @@
 #include <stdio.h>
 
 #include "case.h"
-#include "container.h"
-#include "macros.h"
+#include "util.h"
 
 static char INPUT[] = "the quick brown fox\njumps over\nthe lazy dog\n";
 
