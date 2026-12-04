@@ -188,4 +188,4 @@ const EXAMPLE: &str = "
   6 98  215 314
 *   +   *   +";
 
-const INPUT: &str = include_str!("day_6_input.txt");
+const INPUT: &str = include_str!("../../../inputs/2025/day_6.txt");

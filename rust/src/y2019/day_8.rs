@@ -119,4 +119,4 @@ fn b_part_2() {
     std::hint::black_box(part_2(std::hint::black_box(INPUT), (25, 6)));
 }
 
-const INPUT: &str = include_str!("day_8_input.txt");
+const INPUT: &str = include_str!("../../../inputs/2019/day_8.txt");

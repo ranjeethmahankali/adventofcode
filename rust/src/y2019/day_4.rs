@@ -161,4 +161,4 @@ fn b_part_1_and_2() {
     std::hint::black_box(solve(std::hint::black_box(INPUT)));
 }
 
-const INPUT: &str = "271973-785961";
+const INPUT: &str = include_str!("../../../inputs/2019/day_4.txt");

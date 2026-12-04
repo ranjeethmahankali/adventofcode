@@ -197,5 +197,4 @@ fn b_part_2() {
 const EXAMPLE: &str = "Time:      7  15   30
 Distance:  9  40  200";
 
-const INPUT: &str = "Time:        48     93     84     66
-Distance:   261   1192   1019   1063";
+const INPUT: &str = include_str!("../../../inputs/2023/day_6.txt");

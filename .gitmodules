@@ -1,0 +1,3 @@
+[submodule "inputs"]
+	path = inputs
+	url = https://github.com/ranjeethmahankali/aoc_puzzle_inputs.git
