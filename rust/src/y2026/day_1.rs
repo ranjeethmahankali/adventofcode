@@ -99,13 +99,14 @@ fn solve(input: &str) -> (usize, usize) {
     }
     let mut counts = counts.into_iter().collect::<Vec<_>>();
     counts.sort_by_key(|(_id, n)| *n);
-    let ids = counts
-        .into_iter()
-        .map(|(id, _)| id as usize)
-        .collect::<Box<[_]>>();
     (
-        ids.iter().rev().take(3).product(),
-        ids.iter().take(3).product(),
+        counts
+            .iter()
+            .rev()
+            .take(3)
+            .map(|(id, _)| *id as usize)
+            .product(),
+        counts.iter().take(3).map(|(id, _)| *id as usize).product(),
     )
 }
 
