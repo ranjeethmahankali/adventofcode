@@ -19,18 +19,19 @@ int stat_printf(Status const s);
 
 // ========== Macros ==========
 
-#define REQUIRE_WITH_MSG(cond, msg)                                                         \
-  do {                                                                                      \
-    if (!(cond)) {                                                                          \
-      fprintf(stderr, "\n\nREQUIRE FAILED in %s(), %s:%d\n", __func__, __FILE__, __LINE__); \
-      if (msg != NULL) {                                                                    \
-        fprintf(stderr, ": %s", (char *)msg);                                               \
-        fflush(stderr);                                                                     \
-      }                                                                                     \
-      fprintf(stderr, "\n");                                                                \
-      fflush(stderr);                                                                       \
-      abort();                                                                              \
-    }                                                                                       \
+#define REQUIRE_WITH_MSG(cond, msg)                                                   \
+  do {                                                                                \
+    if (!(cond)) {                                                                    \
+      fprintf(                                                                        \
+        stderr, "\n\nREQUIRE FAILED in %s(), %s:%d\n", __func__, __FILE__, __LINE__); \
+      if (msg != NULL) {                                                              \
+        fprintf(stderr, ": %s", (char *)msg);                                         \
+        fflush(stderr);                                                               \
+      }                                                                               \
+      fprintf(stderr, "\n");                                                          \
+      fflush(stderr);                                                                 \
+      abort();                                                                        \
+    }                                                                                 \
   } while (0)
 
 #define REQUIRE(cond) REQUIRE_WITH_MSG(cond, NULL)
@@ -655,4 +656,4 @@ bool sv_eq(StrView const a, StrView const b);
 
 // ========== File ==========
 
-char const *read_file_contents(char const *path);
+char const *read_file_as_string(char const *path);

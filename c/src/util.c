@@ -1041,7 +1041,7 @@ bool sv_eq(StrView const a, StrView const b)
 
 // ========== File ==========
 
-char const *read_file_contents(char const *path)
+char const *read_file_as_string(char const *path)
 {
   char   *result = NULL;
   FILE   *f      = fopen(path, "rb");
@@ -1063,7 +1063,8 @@ char const *read_file_contents(char const *path)
   if (fseek(f, 0, SEEK_SET) < 0) {
     goto defer;
   }
-  arr_resize(result, count);
+  arr_resize(result, count + 1);
+  result[count]        = '\0';
   size_t const n_items = fread(result, count, 1, f);
   if (ferror(f) || n_items != 1) {
     fprintf(stderr, "Unable to read file %s\n", path);

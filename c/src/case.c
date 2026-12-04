@@ -22,6 +22,7 @@ void print_case_name(Case const *c, int width)
 
 void run_tests(Case const *cases, size_t n, int width)
 {
+  printf("\n=============== Tests ===============\n");
   for (size_t i = 0; i < n; ++i) {
     print_case_name(&cases[i], width);
     cases[i].run();
