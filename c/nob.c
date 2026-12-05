@@ -12,17 +12,21 @@
 //
 // Flags worth knowing about:
 //   -flto                    Link time optimization, passed to both compile and link. The
-//                            compiler then optimizes across .c files at link time, so small
-//                            util.c functions (queue, array helpers) can be inlined into
-//                            the solutions. -O3 is repeated on the link line because that is
-//                            where the cross-file code generation happens. The link uses
-//                            -flto=JOBS so GCC compiles its link time partitions in
-//                            parallel; that only affects build time, not the output.
+//                            compiler then optimizes across .c files at link time, so
+//                            small util.c functions (queue, array helpers) can be inlined
+//                            into the solutions. -O3 is repeated on the link line because
+//                            that is where the cross-file code generation happens. The
+//                            link uses -flto=JOBS so GCC compiles its link time
+//                            partitions in parallel; that only affects build time, not
+//                            the output.
 //   -Wno-stringop-overflow   Link only. With LTO, GCC inlines _str_remove_impl and
 //                            _arr_remove_impl into unit tests that pass out-of-range
 //                            indices, and warns about a memmove of size (size_t)-10 on a
 //                            path the bounds checks already rule out. A false positive;
 //                            the per-file compiles still keep the warning.
+//   -DNDEBUG                 Compile only. Turns every assert() into a no-op, in both
+//                            binaries, so asserts cost nothing in hot paths (-O3 alone
+//                            does not do this). REQUIRE is unaffected and always checks.
 //
 // Sources in c/src/:
 //   unit_tests.c                Only in the test runner.
@@ -108,7 +112,8 @@ static const char *obj_path(const char *src)
 // compile_commands.json use it, so they cannot disagree.
 static void compile_cmd(Nob_Cmd *cmd, const char *src)
 {
-  nob_cmd_append(cmd, "cc", "-std=c11", "-Wall", "-Wextra", "-O3", "-flto", "-I", SRC_DIR);
+  nob_cmd_append(
+    cmd, "cc", "-std=c11", "-Wall", "-Wextra", "-O3", "-flto", "-DNDEBUG", "-I", SRC_DIR);
   nob_cmd_append(cmd, "-c", src, "-o", obj_path(src));
 }
 
@@ -151,8 +156,8 @@ static bool contains(Paths const *paths, const char *path)
 }
 
 // Written before building anything, so clangd keeps working even when the tests fail and
-// the solutions binary is never built. One entry per source file. `self` is the command nob
-// rebuilds itself with.
+// the solutions binary is never built. One entry per source file. `self` is the command
+// nob rebuilds itself with.
 static bool write_compile_commands(Target const *aoc, Target const *tests, Nob_Cmd self)
 {
   const char        *cwd  = nob_get_current_dir_temp();
@@ -174,8 +179,7 @@ static bool write_compile_commands(Target const *aoc, Target const *tests, Nob_C
     json_entry(&json, cwd, tests->srcs.items[i], cmd);
   }
   nob_sb_append_cstr(&json, "\n]\n");
-  bool const ok =
-    nob_write_entire_file("compile_commands.json", json.items, json.count);
+  bool const ok = nob_write_entire_file("compile_commands.json", json.items, json.count);
   nob_sb_free(json);
   nob_cmd_free(cmd);
   return ok;
@@ -215,8 +219,13 @@ static bool build(Target const *t, Paths const *headers)
     return false;
   if (relink) {
     // See the top of this file for -flto and -Wno-stringop-overflow.
-    nob_cmd_append(
-      &cmd, "cc", "-O3", "-flto=" STRINGIFY(JOBS), "-Wno-stringop-overflow", "-o", t->binary);
+    nob_cmd_append(&cmd,
+                   "cc",
+                   "-O3",
+                   "-flto=" STRINGIFY(JOBS),
+                   "-Wno-stringop-overflow",
+                   "-o",
+                   t->binary);
     nob_da_append_many(&cmd, objs.items, objs.count);
     nob_cmd_append(&cmd, "-lm");
     if (!nob_cmd_run(&cmd))
@@ -240,7 +249,8 @@ int main(int argc, char **argv)
     return 1;
 
   if (nob_get_file_type(SRC_DIR) != NOB_FILE_DIRECTORY) {
-    nob_log(NOB_ERROR, "%s is not a directory. Run nob from the repository root.", SRC_DIR);
+    nob_log(
+      NOB_ERROR, "%s is not a directory. Run nob from the repository root.", SRC_DIR);
     return 1;
   }
   Paths headers = {0};
@@ -248,7 +258,8 @@ int main(int argc, char **argv)
   if (!nob_walk_dir(SRC_DIR, collect_sources, .data = &walk))
     return 1;
   if (aoc.srcs.count == 0 || tests.srcs.count == 0) {
-    nob_log(NOB_ERROR, "Found no sources for the solutions or the unit tests in %s/", SRC_DIR);
+    nob_log(
+      NOB_ERROR, "Found no sources for the solutions or the unit tests in %s/", SRC_DIR);
     return 1;
   }
 
