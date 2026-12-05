@@ -92,6 +92,7 @@ What is the sum of every number reachable in any number of button presses?
 #include <case.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <string.h>
 #include <util.h>
 
 static inline char const *read_input_once()
@@ -125,31 +126,10 @@ typedef struct
   } tag;
 } Button;
 
-static uint8_t *to_digits(uint32_t value, uint8_t base)
-{
-  static _Thread_local uint8_t *buf = NULL;
-  arr_clear(buf);
-  while (value) {
-    uint8_t d = value % base;
-    arr_push(buf, d);
-    value /= (uint32_t)base;
-  }
-  return buf;
-}
+#define for_each_digit(valtype, value_in, base, digit_ptr) \
+  for (valtype val = (value_in); (*(digit_ptr) = val % (base), val > 0); val /= (base))
 
-static uint32_t from_digits(uint8_t *digits, size_t n_digits, uint8_t base)
-{
-  uint32_t multiplier = 1;
-  uint32_t total      = 0;
-  uint8_t *end        = digits + n_digits;
-  for (uint8_t *d = digits; d < end; ++d) {
-    total += (*d) * multiplier;
-    multiplier *= base;
-  }
-  return total;
-}
-
-static uint32_t press_button(uint32_t value, Button btn)
+static inline uint32_t press_button(uint32_t value, Button btn)
 {
   switch (btn.tag) {
   case APPEND:
@@ -162,29 +142,34 @@ static uint32_t press_button(uint32_t value, Button btn)
     if (value == 0 && btn.first == 0) {
       return (uint32_t)btn.second;
     }
-    uint8_t *digits = to_digits(value, 10);
-    for (uint8_t *d = digits; d < arr_end(digits); ++d) {
-      if (*d == btn.first) {
-        *d = btn.second;
+    uint8_t  digit      = 0;
+    uint32_t final      = 0;
+    uint32_t multiplier = 1;
+    for_each_digit(uint32_t, value, 10, &digit)
+    {
+      if (digit == btn.first) {
+        digit = btn.second;
       }
+      final += digit * multiplier;
+      multiplier *= 10;
     }
-    return from_digits(digits, arr_len(digits), 10);
+    return final;
   }
   case OCT: {
-    uint8_t *digits = to_digits(value, 8);
-    return from_digits(digits, arr_len(digits), 10);
-  }
-  case BKSP: {
-    if (value == 0) {
-      return 0;
+    uint8_t  digit      = 0;
+    uint32_t final      = 0;
+    uint32_t multiplier = 1;
+    for_each_digit(uint32_t, value, 8, &digit)
+    {
+      final += digit * multiplier;
+      multiplier *= 10;
     }
-    uint8_t *digits   = to_digits(value, 10);
-    size_t   n_digits = arr_len(digits);
-    if (n_digits) {
-      --n_digits;
-    }
-    return from_digits(digits + 1, n_digits, 10);
+    return final;
   }
+  case BKSP:
+    return value / 10;
+  default:
+    return 0;
   }
 }
 
@@ -219,7 +204,7 @@ static void t_edge_cases()
   }
 }
 
-static uint32_t parse_integer(StrView s)
+static inline uint32_t parse_integer(StrView s)
 {
   uint32_t total = 0;
   uint32_t base  = 1;
@@ -275,7 +260,7 @@ static void solve(char const *input_str, uint32_t *result_1, uint32_t *result_2)
       arr_push(buttons, btn);
     }
   }
-  uint32_t *numset = NULL;
+  bool num_seen[10000] = {0};
   {
     typedef struct
     {
@@ -287,32 +272,35 @@ static void solve(char const *input_str, uint32_t *result_1, uint32_t *result_2)
       Item first = {.value = 0, .depth = 0};
       que_push(queue, first);
     }
+    *result_1 = 0;
     while (!que_is_empty(queue)) {
       Item item = {0};
       que_pop(queue, &item);
-      if (hset_put(numset, item.value) && item.depth < 3) {
-        for (size_t i = 0; i < arr_len(buttons); ++i) {
-          Item next = {.value = press_button(item.value, buttons[i]),
-                       .depth = item.depth + 1};
-          que_push(queue, next);
+      if (!num_seen[item.value]) {
+        num_seen[item.value] = true;
+        *result_1 += item.value;
+        if (item.depth < 3) {
+          for (size_t i = 0; i < arr_len(buttons); ++i) {
+            Item next = {.value = press_button(item.value, buttons[i]),
+                         .depth = item.depth + 1};
+            que_push(queue, next);
+          }
         }
       }
     }
     que_free(queue);
-    *result_1    = 0;
-    size_t count = hset_len(numset);
-    for (size_t i = 0; i < count; ++i) {
-      *result_1 += numset[i];
-    }
   }
   {
-    hset_clear(numset);
+    memset(num_seen, 0, sizeof(num_seen));
     uint32_t *queue = NULL;
     que_push(queue, 0);
+    *result_2 = 0;
     while (!que_is_empty(queue)) {
       uint32_t value = 0;
       que_pop(queue, &value);
-      if (hset_put(numset, value)) {
+      if (!num_seen[value]) {
+        num_seen[value] = true;
+        *result_2 += value;
         for (size_t i = 0; i < arr_len(buttons); ++i) {
           uint32_t next = press_button(value, buttons[i]);
           if (next < 10000) {
@@ -321,13 +309,7 @@ static void solve(char const *input_str, uint32_t *result_1, uint32_t *result_2)
         }
       }
     }
-    *result_2    = 0;
-    size_t count = hset_len(numset);
-    for (size_t i = 0; i < count; ++i) {
-      *result_2 += numset[i];
-    }
   }
-  hset_free(numset);
   arr_free(buttons);
 }
 

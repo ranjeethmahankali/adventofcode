@@ -87,7 +87,7 @@ of every distinct number you could obtain is 35332647.
 What is the sum of every number reachable in any number of button presses?
  */
 
-use std::collections::{HashSet, VecDeque};
+use std::collections::VecDeque;
 
 use crate::Case;
 
@@ -134,7 +134,7 @@ fn button_press(value: u32, btn: Button) -> u32 {
             from_digits::<10>(to_digits::<10>(value).map(|d| if d == a { b } else { d }))
         }
         Oct => from_digits::<10>(to_digits::<8>(value)),
-        Bksp => from_digits::<10>(to_digits::<10>(value).skip(1)),
+        Bksp => value / 10,
     }
 }
 
@@ -178,33 +178,40 @@ fn solve(input: &str) -> (u32, u32) {
             bstr => Append(bstr.parse().expect("Cannot parse button as digit")),
         })
         .collect::<Box<[_]>>();
-    let mut numset = HashSet::<u32>::new();
     let result_1 = {
+        let mut num_seen = [false; 10000];
+        let mut total = 0u32;
         let mut queue = VecDeque::<(u32, u32)>::new();
         queue.push_back((0u32, 0));
         while let Some((num, depth)) = queue.pop_front() {
-            if numset.insert(num) && depth < 3 {
-                queue.extend(
-                    buttons
-                        .iter()
-                        .map(|button| (button_press(num, *button), depth + 1)),
-                );
+            if !std::mem::replace(&mut num_seen[num as usize], true) {
+                total += num;
+                if depth < 3 {
+                    queue.extend(
+                        buttons
+                            .iter()
+                            .map(|button| (button_press(num, *button), depth + 1)),
+                    );
+                }
             }
         }
-        numset.drain().sum()
+        total
     };
     let result_2 = {
+        let mut num_seen = [false; 10000];
         let mut queue = VecDeque::<u32>::new();
+        let mut total = 0u32;
         queue.push_back(0);
         while let Some(num) = queue.pop_front() {
-            if numset.insert(num) {
+            if !std::mem::replace(&mut num_seen[num as usize], true) {
+                total += num;
                 queue.extend(buttons.iter().filter_map(|button| {
                     let n = button_press(num, *button);
                     if n < 10000 { Some(n) } else { None }
                 }));
             }
         }
-        numset.drain().sum()
+        total
     };
     (result_1, result_2)
 }
