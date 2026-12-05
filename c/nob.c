@@ -8,7 +8,7 @@
 //   1. Writes compile_commands.json in the repository root, for clangd.
 //   2. Builds the unit tests (unit_tests.c) and runs them.
 //   3. Only if they pass, builds the solutions binary.
-// Everything is built with the same flags, with -O3.
+// Everything is built with the same flags, with -O3 and link time optimization (-flto).
 //
 // Sources in c/src/:
 //   unit_tests.c                Only in the test runner.
@@ -91,7 +91,7 @@ static const char *obj_path(const char *src)
 // compile_commands.json use it, so they cannot disagree.
 static void compile_cmd(Nob_Cmd *cmd, const char *src)
 {
-  nob_cmd_append(cmd, "cc", "-std=c11", "-Wall", "-Wextra", "-O3", "-I", SRC_DIR);
+  nob_cmd_append(cmd, "cc", "-std=c11", "-Wall", "-Wextra", "-O3", "-flto", "-I", SRC_DIR);
   nob_cmd_append(cmd, "-c", src, "-o", obj_path(src));
 }
 
@@ -197,7 +197,7 @@ static bool build(Target const *t, Paths const *headers)
   if (relink < 0)
     return false;
   if (relink) {
-    nob_cmd_append(&cmd, "cc", "-o", t->binary);
+    nob_cmd_append(&cmd, "cc", "-O3", "-flto", "-o", t->binary);
     nob_da_append_many(&cmd, objs.items, objs.count);
     nob_cmd_append(&cmd, "-lm");
     if (!nob_cmd_run(&cmd))
