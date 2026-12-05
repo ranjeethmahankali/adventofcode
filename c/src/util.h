@@ -460,18 +460,19 @@ static inline bool hmap_is_empty(void *ptr)
 // ========== Hash set - most functionality just reuses hashmaps. ==========
 
 /**
- * Insert the value into the hash set. Must be a value type.
+ * Insert the value into the hash set. Must be a value type. Evaluates to true if the
+ * value was missing and has just been inserted, false if it was already present.
  */
 #define hset_put(ptr, val)                                                           \
   (_hmap_get_or_put_bin_impl((void **)&(ptr), sizeof *(ptr), &(val), sizeof((val))), \
-   (ptr) + _hmap_header((ptr))->last_index)
+   _hmap_header((ptr))->last_inserted != 0)
 
 /**
- * Insert a string into the hash map.
+ * Same as `hset_put`, but works when the value is a string.
  */
 #define hset_str_put(ptr, val)                                     \
   (_hmap_get_or_put_str_impl((void **)&(ptr), sizeof *(ptr), val), \
-   (ptr) + _hmap_header((ptr))->last_index)
+   _hmap_header((ptr))->last_inserted != 0)
 
 /**
  * @brief Get the length of the hash map. This is the number of entries.

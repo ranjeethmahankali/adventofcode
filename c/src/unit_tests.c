@@ -4755,6 +4755,40 @@ void test_hset_clear(void)
   hset_free(strs);
 }
 
+// hset_put returns true only when the value was missing and has just been inserted.
+void test_hset_put_returns_inserted(void)
+{
+  int *set = NULL;
+  int  v   = 7;
+  REQUIRE(hset_put(set, v));  // First insert allocates the set.
+  REQUIRE(!hset_put(set, v));
+  REQUIRE(hset_len(set) == 1);
+  for (int i = 0; i < 10000; ++i)  // Through several growths.
+    REQUIRE(hset_put(set, i) == (i != 7));
+  for (int i = 0; i < 10000; ++i)
+    REQUIRE(!hset_put(set, i));
+  REQUIRE(hset_len(set) == 10000);
+  hset_remove(set, v);
+  REQUIRE(hset_put(set, v));
+  REQUIRE(!hset_put(set, v));
+  hset_clear(set);
+  REQUIRE(hset_put(set, v));
+  REQUIRE(!hset_put(set, v));
+  hset_free(set);
+  char **strs = NULL;
+  REQUIRE(hset_str_put(strs, "alpha"));
+  REQUIRE(!hset_str_put(strs, "alpha"));
+  REQUIRE(hset_str_put(strs, "beta"));
+  REQUIRE(hset_len(strs) == 2);
+  hset_str_remove(strs, "alpha");
+  REQUIRE(hset_str_put(strs, "alpha"));
+  REQUIRE(!hset_str_put(strs, "alpha"));
+  hset_clear(strs);
+  REQUIRE(hset_str_put(strs, "beta"));
+  REQUIRE(!hset_str_put(strs, "beta"));
+  hset_free(strs);
+}
+
 #define TEST_CASE(func) ((Case) {#func, func})
 
 int main(void)
@@ -4904,6 +4938,7 @@ int main(void)
     TEST_CASE(test_str_push_sv_self_grows),
     TEST_CASE(test_hmap_clear),
     TEST_CASE(test_hset_clear),
+    TEST_CASE(test_hset_put_returns_inserted),
   };
   // Passing tests print nothing. A failing test aborts, and its REQUIRE message names the
   // function it failed in.
