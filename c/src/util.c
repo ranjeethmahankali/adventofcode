@@ -206,7 +206,9 @@ void *_que_push_grow(void *ptr, size_t const elemsize)
     h->front    = 0;
     ptr         = h + 1;
   }
-  else if ((1 + h->back) % h->capacity == h->front) {  // Need to grow.
+  else if (((1 + h->back) & (h->capacity - 1)) == h->front) {  // Need to grow.
+    // We optimize the modulo calculatins assuming the capacity is always a power of 2
+    assert(popcount64(h->capacity) == 1);
     size_t const newcap = h->capacity * 2;
     h                   = realloc(h, sizeof *h + newcap * elemsize);
     if (h == NULL)
@@ -226,7 +228,8 @@ size_t _que_pushed_back(void *ptr)
   _QueueHeader *h = _que_header(ptr);
   REQUIRE_WITH_MSG(h != NULL && ptr != NULL,
                    "This function shouldn't be called on empty queues");
-  size_t const newback = (1 + h->back) % h->capacity;
+  assert(popcount64(h->capacity) == 1);
+  size_t const newback = (1 + h->back) & (h->capacity - 1);
   REQUIRE_WITH_MSG(
     newback != h->front,
     "This should never be called on a queue that doesn't have a large enough buffer");
@@ -241,7 +244,8 @@ size_t _que_popped_front(void *ptr)
   REQUIRE_WITH_MSG(h != NULL && ptr != NULL && h->front != h->back,
                    "This function shouldn't be called on empty queues");
   size_t const front = h->front;
-  h->front           = (1 + h->front) % h->capacity;
+  assert(popcount64(h->capacity) == 1);
+  h->front = (1 + h->front) & (h->capacity - 1);
   return front;
 }
 
