@@ -80,7 +80,7 @@ static int cmp_u64(void const *a, void const *b)
 
 static void run_benches(Case *cases, int width)
 {
-  printf("\n=============== Tests ===============\n");
+  printf("\n============== Benches ==============\n");
   /* A bench keeps running until it has used this much time (but always runs at least
    * once)... */
   uint64_t const BENCH_TIME_NS = 500000000;

@@ -8,7 +8,21 @@
 //   1. Writes compile_commands.json in the repository root, for clangd.
 //   2. Builds the unit tests (unit_tests.c) and runs them.
 //   3. Only if they pass, builds the solutions binary.
-// Everything is built with the same flags, with -O3 and link time optimization (-flto).
+// Everything is built with the same flags, with -O3 and link time optimization.
+//
+// Flags worth knowing about:
+//   -flto                    Link time optimization, passed to both compile and link. The
+//                            compiler then optimizes across .c files at link time, so small
+//                            util.c functions (queue, array helpers) can be inlined into
+//                            the solutions. -O3 is repeated on the link line because that is
+//                            where the cross-file code generation happens. The link uses
+//                            -flto=JOBS so GCC compiles its link time partitions in
+//                            parallel; that only affects build time, not the output.
+//   -Wno-stringop-overflow   Link only. With LTO, GCC inlines _str_remove_impl and
+//                            _arr_remove_impl into unit tests that pass out-of-range
+//                            indices, and warns about a memmove of size (size_t)-10 on a
+//                            path the bounds checks already rule out. A false positive;
+//                            the per-file compiles still keep the warning.
 //
 // Sources in c/src/:
 //   unit_tests.c                Only in the test runner.
@@ -28,6 +42,9 @@
 #define BUILD_DIR "build"
 #define OBJ_DIR BUILD_DIR "/c"
 #define JOBS 8
+// String form of JOBS, for flags like -flto=8.
+#define STRINGIFY_(x) #x
+#define STRINGIFY(x) STRINGIFY_(x)
 
 typedef struct
 {
@@ -197,7 +214,9 @@ static bool build(Target const *t, Paths const *headers)
   if (relink < 0)
     return false;
   if (relink) {
-    nob_cmd_append(&cmd, "cc", "-O3", "-flto", "-o", t->binary);
+    // See the top of this file for -flto and -Wno-stringop-overflow.
+    nob_cmd_append(
+      &cmd, "cc", "-O3", "-flto=" STRINGIFY(JOBS), "-Wno-stringop-overflow", "-o", t->binary);
     nob_da_append_many(&cmd, objs.items, objs.count);
     nob_cmd_append(&cmd, "-lm");
     if (!nob_cmd_run(&cmd))
