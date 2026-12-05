@@ -68,135 +68,93 @@ method to obtain it):
 The sum of all of these numbers (counting each distinct number only once) is 4268.
 
 Considering just the buttons on the Elves' fancy microwave, what is the sum of every number reachable in at most three button presses?
+
+--- Part Two ---
+
+Sometimes, when their code is compiling, the Elves have time for more than three button presses. They'd like to know every number they
+can make using the buttons on the fancy microwave.
+
+Of course, even fancy microwaves have limits, regardless of what the fancy salespeople want you to believe. In this case, the fancy
+microwave's screen can only display at most four digits. As a safety feature, if a button would cause the value displayed by the screen to
+exceed four digits, that button instead does nothing.
+
+So, if the displayed value were 4096, pushing [*2] would change the value to 8192. However, pushing [*2] while the screen shows 8192
+would have no effect, leaving the displayed value as 8192.
+
+Consider the above example again. Starting from 0, you could obtain many different numbers with any number of button presses. The sum
+of every distinct number you could obtain is 35332647.
+
+What is the sum of every number reachable in any number of button presses?
  */
 
-use std::{
-    collections::{HashSet, VecDeque},
-    fmt::{Debug, Display},
-};
+use std::collections::{HashSet, VecDeque};
 
 use crate::Case;
 
-pub const TESTS: &[Case] = cases![t_part_1_and_2];
-pub const BENCHES: &[Case] = cases![b_part_1];
+pub const TESTS: &[Case] = cases![t_edge_cases, t_part_1_and_2];
+pub const BENCHES: &[Case] = cases![b_part_1_and_2];
 
-#[derive(Debug, Copy, Eq, PartialEq, Clone, Hash)]
+#[derive(Copy, Clone)]
 enum Button {
-    Append(u8),
+    Append(u32),
     Mul(u32),
     Div(u32),
-    Replace(u8, u8),
+    Replace(u32, u32),
     Oct,
     Bksp,
 }
+use Button::*;
 
-#[derive(Clone, Hash, PartialEq, Eq)]
-struct Number {
-    digits: Vec<u8>,
-}
-
-impl Display for Number {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        if self.digits.is_empty() {
-            write!(f, "0")?
+fn to_digits<const BASE: u32>(mut value: u32) -> impl Iterator<Item = u32> {
+    std::iter::from_fn(move || {
+        if value == 0 {
+            None
         } else {
-            for d in &self.digits {
-                write!(f, "{}", d)?;
-            }
+            let d = value % BASE;
+            value /= BASE;
+            Some(d)
         }
-        Ok(())
+    })
+}
+
+fn from_digits<const BASE: u32>(ds: impl Iterator<Item = u32>) -> u32 {
+    ds.fold((0u32, 1u32), |(total, base), d| {
+        (total + base * d, base * BASE)
+    })
+    .0
+}
+
+fn button_press(value: u32, btn: Button) -> u32 {
+    match btn {
+        Append(d) => value * 10 + d,
+        Mul(rhs) => value * rhs,
+        Div(rhs) => value / rhs,
+        Replace(a, b) if value == 0 && a == 0 => b,
+        Replace(a, b) => {
+            from_digits::<10>(to_digits::<10>(value).map(|d| if d == a { b } else { d }))
+        }
+        Oct => from_digits::<10>(to_digits::<8>(value)),
+        Bksp => from_digits::<10>(to_digits::<10>(value).skip(1)),
     }
 }
 
-impl Debug for Number {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}", self)
-    }
-}
-
-impl Display for Button {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Button::Append(d) => write!(f, "[{d}]"),
-            Button::Mul(rhs) => write!(f, "[*{rhs}]"),
-            Button::Div(rhs) => write!(f, "[/{rhs}]"),
-            Button::Replace(a, b) => write!(f, "[{a}->{b}]"),
-            Button::Oct => write!(f, "[oct]"),
-            Button::Bksp => write!(f, "[bksp]"),
-        }
-    }
-}
-
-impl Number {
-    fn value(&self) -> u32 {
-        self.digits
-            .iter()
-            .rev()
-            .fold((0u32, 1u32), |(total, base), digit| {
-                (total + (*digit as u32) * base, base * 10)
-            })
-            .0
-    }
-
-    fn with_button_press(mut self, button: &Button) -> Self {
-        match button {
-            Button::Append(d) => self.digits.push(*d),
-            Button::Mul(rhs) => self.set_value(self.value() * rhs),
-            Button::Div(rhs) => self.set_value(self.value() / rhs),
-            Button::Replace(a, b) => self.digits.iter_mut().for_each(|d| {
-                if *d == *a {
-                    *d = *b;
-                }
-            }),
-            Button::Oct => {
-                let mut value = self.value();
-                self.digits.clear();
-                while value > 0 {
-                    self.digits.push((value % 8) as u8);
-                    value /= 8;
-                }
-                self.digits.reverse();
-            }
-            Button::Bksp => {
-                self.digits.pop();
-            }
-        }
-        self.reduce();
-        self
-    }
-
-    fn from_value(value: u32) -> Self {
-        let mut out = Self {
-            digits: Default::default(),
-        };
-        out.set_value(value);
-        out
-    }
-
-    fn set_value(&mut self, mut value: u32) {
-        self.digits.clear();
-        while value > 0 {
-            self.digits.push((value % 10) as u8);
-            value /= 10;
-        }
-        self.digits.reverse();
-        if self.digits.is_empty() {
-            self.digits.push(0);
-        }
-    }
-
-    fn reduce(&mut self) {
-        // Remove leading zeros.
-        if let Some(pos) = self.digits.iter().position(|d| *d != 0)
-            && pos > 0
-        {
-            let n = self.digits.len() - pos;
-            self.digits.rotate_left(pos);
-            self.digits.truncate(n);
-        }
-        if self.digits.is_empty() {
-            self.digits.push(0);
-        }
+fn t_edge_cases() {
+    // These are all the edge cases listed in the problem.
+    for (value, btn, result) in [
+        (0, Append(3), 3),
+        (3, Append(3), 33),
+        (0, Mul(11), 0),
+        (123, Mul(11), 1353),
+        (118, Div(7), 16),
+        (16, Div(7), 2),
+        (101, Replace(1, 8), 808),
+        (0, Replace(0, 8), 8),
+        (123, Oct, 173),
+        (173, Oct, 255),
+        (26, Bksp, 2),
+        (2, Bksp, 0),
+    ] {
+        assert_eq!(button_press(value, btn), result);
     }
 }
 
@@ -205,47 +163,44 @@ fn solve(input: &str) -> (u32, u32) {
         .trim()
         .split_ascii_whitespace()
         .map(|word| match word.trim_matches(&['[', ']']) {
-            "oct" => Button::Oct,
-            "bksp" => Button::Bksp,
+            "oct" => Oct,
+            "bksp" => Bksp,
             bstr if let Some(num) = bstr.strip_prefix('*') => {
-                Button::Mul(num.parse::<u32>().expect("Cannot parse digit"))
+                Mul(num.parse().expect("Cannot parse digit"))
             }
             bstr if let Some(num) = bstr.strip_prefix('/') => {
-                Button::Div(num.parse::<u32>().expect("Cannot parse digit"))
+                Div(num.parse().expect("Cannot parse digit"))
             }
-            bstr if let Some((l, r)) = bstr.split_once("->") => Button::Replace(
-                l.parse::<u8>().expect("Cannot parse button as digit"),
-                r.parse::<u8>().expect("Cannot parse button as digit"),
+            bstr if let Some((l, r)) = bstr.split_once("->") => Replace(
+                l.parse().expect("Cannot parse button as digit"),
+                r.parse().expect("Cannot parse button as digit"),
             ),
-            bstr => Button::Append(bstr.parse::<u8>().expect("Cannot parse button as digit")),
+            bstr => Append(bstr.parse().expect("Cannot parse button as digit")),
         })
         .collect::<Box<[_]>>();
     let mut numset = HashSet::<u32>::new();
-    let mut queue = VecDeque::<(Number, u8)>::new();
     let result_1 = {
-        queue.push_back((Number::from_value(0), 0));
+        let mut queue = VecDeque::<(u32, u32)>::new();
+        queue.push_back((0u32, 0));
         while let Some((num, depth)) = queue.pop_front() {
-            if numset.insert(num.value()) && depth < 3 {
+            if numset.insert(num) && depth < 3 {
                 queue.extend(
                     buttons
                         .iter()
-                        .map(|button| (num.clone().with_button_press(button), depth + 1)),
+                        .map(|button| (button_press(num, *button), depth + 1)),
                 );
             }
         }
         numset.drain().sum()
     };
     let result_2 = {
-        queue.push_back((Number::from_value(0), 0));
-        while let Some((num, depth)) = queue.pop_front() {
-            if numset.insert(num.value()) {
+        let mut queue = VecDeque::<u32>::new();
+        queue.push_back(0);
+        while let Some(num) = queue.pop_front() {
+            if numset.insert(num) {
                 queue.extend(buttons.iter().filter_map(|button| {
-                    let n = num.clone().with_button_press(button);
-                    if n.digits.len() > 4 {
-                        None
-                    } else {
-                        Some((n, depth + 1))
-                    }
+                    let n = button_press(num, *button);
+                    if n < 10000 { Some(n) } else { None }
                 }));
             }
         }
@@ -255,13 +210,12 @@ fn solve(input: &str) -> (u32, u32) {
 }
 
 fn t_part_1_and_2() {
-    assert_eq!(solve(EXAMPLE), (4268, 35332647));
+    assert_eq!(solve("[9] [*9] [/2] [1->9] [oct] [bksp]"), (4268, 35332647));
     assert_eq!(solve(INPUT), (19953, 39567867));
 }
 
-fn b_part_1() {
+fn b_part_1_and_2() {
     std::hint::black_box(solve(std::hint::black_box(INPUT)));
 }
 
-const EXAMPLE: &str = "[9] [*9] [/2] [1->9] [oct] [bksp]";
 const INPUT: &str = include_str!("../../../inputs/2026/day_5.txt");
