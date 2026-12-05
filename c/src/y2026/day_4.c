@@ -157,9 +157,10 @@ static uint32_t part_1(char const *input_str)
 
 static uint32_t part_2(char const *input_str)
 {
-  StrView input = sv_trim(sv_from_str((char *)input_str));
-  char   *code  = NULL;
-  arr_reserve(code, sv_len(input));
+  StrView      input = sv_trim(sv_from_str((char *)input_str));
+  char        *code  = NULL;
+  Status const ret   = arr_reserve(code, sv_len(input));
+  REQUIRE(ret == OK);
   while (!sv_is_empty(input)) {
     StrView line = sv_split_line(&input);
     Status  ret  = str_push_sv(code, line);
