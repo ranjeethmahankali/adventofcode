@@ -95,8 +95,8 @@ void *_arr_resize_impl(void *ptr, size_t const elemsize, size_t const count)
 {
   size_t const before = arr_len(ptr);
   if (before < count) {  // Needs to grow.
-    // Grow geometrically like arr_push, so growing a little at a time (e.g. appending to a
-    // string) doesn't realloc on every call.
+    // Grow geometrically like arr_push, so growing a little at a time (e.g. appending to
+    // a string) doesn't realloc on every call.
     size_t const capacity = _arr_capacity(ptr);
     if (capacity < count) {
       size_t const newcap = capacity * 2 > count ? capacity * 2 : count;

@@ -268,7 +268,7 @@ size_t _que_pushed_back(void *ptr);
 size_t _que_popped_front(void *ptr);
 
 /**
- * Remove an element from the front of the queue and
+ * Remove an element from the front of the queue and assign it to the `dst` pointer.
  */
 #define que_pop(ptr, dst) \
   (que_is_empty((ptr)) ? OUT_OF_BOUNDS : (*(dst) = (ptr)[_que_popped_front((ptr))], OK))
@@ -460,18 +460,16 @@ static inline bool hmap_is_empty(void *ptr)
 /**
  * Insert the value into the hash set. Must be a value type.
  */
-#define hset_put(ptr, val)                                                         \
-  do {                                                                             \
-    _hmap_get_or_put_bin_impl((void **)&(ptr), sizeof *(ptr), &(val), sizeof val); \
-  } while (0)
+#define hset_put(ptr, val)                                                           \
+  (_hmap_get_or_put_bin_impl((void **)&(ptr), sizeof *(ptr), &(val), sizeof((val))), \
+   (ptr) + _hmap_header((ptr))->last_index)
 
 /**
  * Insert a string into the hash map.
  */
-#define hset_str_put(ptr, val)                                      \
-  do {                                                              \
-    _hmap_get_or_put_str_impl((void **)&(ptr), sizeof *(ptr), val); \
-  } while (0)
+#define hset_str_put(ptr, val)                                     \
+  (_hmap_get_or_put_str_impl((void **)&(ptr), sizeof *(ptr), val), \
+   (ptr) + _hmap_header((ptr))->last_index)
 
 /**
  * @brief Get the length of the hash map. This is the number of entries.
