@@ -4687,6 +4687,74 @@ void test_str_push_sv_self_grows(void)
   str_free(s);
 }
 
+// Clearing keeps the capacity, and the map is fully usable afterwards. Clearing twice
+// without growing in between must still drop every entry.
+void test_hmap_clear(void)
+{
+  typedef struct
+  {
+    int key;
+    int value;
+  } Entry;
+  Entry *map = NULL;
+  hmap_clear(map);  // NULL is a no-op.
+  REQUIRE(map == NULL);
+  for (int k = 0; k < 1000; ++k)
+    hmap_put(map, k, k * 2);
+  for (int k = 0; k < 1000; k += 3)
+    hmap_remove(map, k);  // Leave some tombstones behind.
+  size_t const nslots = _hmap_stats(map).nslots;
+  for (int round = 0; round < 3; ++round) {
+    hmap_clear(map);
+    HMapStats const stats = _hmap_stats(map);
+    REQUIRE(hmap_is_empty(map));
+    REQUIRE(stats.n_removed == 0);
+    REQUIRE(stats.nslots == nslots);  // Capacity is kept.
+    for (int k = 0; k < 1000; ++k) {
+      REQUIRE(hmap_get(map, k) == NULL);
+      REQUIRE(!hmap_contains(map, k));
+      hmap_remove(map, k);  // Removing a missing key is a no-op.
+    }
+    REQUIRE(hmap_is_empty(map));
+    // Refill with a few keys, without growing, before the next clear.
+    for (int k = 0; k < 10; ++k)
+      hmap_put(map, k, k + round);
+    REQUIRE(hmap_len(map) == 10);
+    REQUIRE(_hmap_stats(map).nslots == nslots);
+    for (int k = 0; k < 10; ++k)
+      REQUIRE(((Entry *)hmap_get(map, k))->value == k + round);
+  }
+  hmap_free(map);
+}
+
+void test_hset_clear(void)
+{
+  int *set = NULL;
+  hset_clear(set);  // NULL is a no-op.
+  REQUIRE(set == NULL);
+  for (int round = 0; round < 3; ++round) {
+    for (int v = 0; v < 100; ++v)
+      hset_put(set, v);
+    REQUIRE(hset_len(set) == 100);
+    hset_clear(set);
+    REQUIRE(hset_is_empty(set));
+    for (int v = 0; v < 100; ++v)
+      REQUIRE(!hset_contains(set, v));
+  }
+  hset_free(set);
+  char **strs = NULL;
+  for (int round = 0; round < 3; ++round) {
+    hset_str_put(strs, "alpha");
+    hset_str_put(strs, "beta");
+    REQUIRE(hset_len(strs) == 2);
+    hset_clear(strs);
+    REQUIRE(hset_is_empty(strs));
+    REQUIRE(!hset_str_contains(strs, "alpha"));
+    REQUIRE(!hset_str_contains(strs, "beta"));
+  }
+  hset_free(strs);
+}
+
 #define TEST_CASE(func) ((Case) {#func, func})
 
 int main(void)
@@ -4834,6 +4902,8 @@ int main(void)
     TEST_CASE(test_str_push_sv_empty_view_to_null),
     TEST_CASE(test_str_push_sv_self),
     TEST_CASE(test_str_push_sv_self_grows),
+    TEST_CASE(test_hmap_clear),
+    TEST_CASE(test_hset_clear),
   };
   // Passing tests print nothing. A failing test aborts, and its REQUIRE message names the
   // function it failed in.

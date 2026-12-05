@@ -302,7 +302,7 @@ typedef struct
   size_t       n_used;
   size_t       n_removed;
   _HashBucket *buckets;
-  _HashBucket *temp_buckets;
+  _HashBucket *temp_buckets;  // Only used for redistribution.
   size_t      *slots;
   // Set by every insert call: the index of the entry for the key, and whether the key was
   // missing and has just been inserted. Read by the hmap_*put macros right after the
@@ -326,6 +326,8 @@ void *_hmap_grow_size(void *ptr, size_t const kvsize, size_t nelems);
  */
 #define hmap_reserve(ptr, size) \
   (((ptr) = _hmap_grow_size((ptr), sizeof *(ptr), (size))) ? OK : ALLOC_FAILED)
+
+void hmap_clear(void *ptr);
 
 void _hmap_get_or_put_bin_impl(void       **ptr,
                                size_t const kvsize,
@@ -481,6 +483,8 @@ static inline size_t hset_len(void *ptr)
 {
   return hmap_len(ptr);
 }
+
+#define hset_clear hmap_clear
 
 /**
  * Reserve space for the given number of elements in the hash set.

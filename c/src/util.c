@@ -411,8 +411,10 @@ static void _hmap_redist_buckets(_HashBucket *src,
     for (size_t i = 0; i < HMAP_BUCKET_SIZE; ++i) {
       size_t const    hash  = src->hash[i];
       ptrdiff_t const index = src->index[i];
-      if (hash == 0 || hash == 1)
+      if (hash == 0 || hash == 1) {
+        // Either empty or tombstoned after removing another element.
         continue;
+      }
       Slot slot = find_empty_slot(hash, dst, ndst);
       switch (slot.type) {
       case EMPTY:
@@ -716,6 +718,21 @@ void _hmap_remove_bin_impl(void        *ptr,
     }
     };
   }
+}
+
+void hmap_clear(void *ptr)
+{
+  _HashTableHeader *h = _hmap_header(ptr);
+  if (h == NULL) {
+    return;
+  }
+  h->n_used    = 0;
+  h->n_removed = 0;
+  memset(h->buckets, 0, arr_len(h->buckets) * sizeof(_HashBucket));
+  memset(h->temp_buckets, 0, arr_len(h->temp_buckets) * sizeof(_HashBucket));
+  size_t const INVALID_IDX = SIZE_MAX;
+  arr_fill(h->slots, INVALID_IDX);
+  h->last_inserted = 0;
 }
 
 void _hmap_remove_str_impl(void *ptr, size_t const kvsize, char const *key)
