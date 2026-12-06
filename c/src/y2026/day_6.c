@@ -234,7 +234,6 @@ static void solve(
         }
       }
     }
-    links = link_nodes(links, left, right);  // Link the last element.
   }
   // Find the corner of the grid.
   uint32_t     corner   = UINT32_MAX;
