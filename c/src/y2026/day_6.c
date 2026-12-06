@@ -212,44 +212,26 @@ static void solve(
   // Parse the graph from the string.
   Link *links = NULL;
   {
-    StrView input = sv_trim(sv_from_str((char *)input_str));
-    enum
-    {
-      LEFT,
-      RIGHT
-    } state        = LEFT;
-    uint32_t left  = 0;
-    uint32_t right = 0;
-    for (char *c = input.start; c < input.end; ++c) {
-      switch (*c) {
-      case '-':
-        REQUIRE(state == LEFT && right == 0);
-        state = RIGHT;
-        break;
-      case ',': {  // Create link between the left and the right.
-        REQUIRE(state == RIGHT);
-        links = link_nodes(links, left, right);
-        right = 0;
-        break;
+    StrView  input = sv_trim(sv_from_str((char *)input_str));
+    uint32_t left = 0, right = 0;
+    for (char *c = input.start; c < input.end;) {
+      left = 0;
+      while (*c != '-') {
+        left = left * 10 + (*(c++) - '0');
       }
-      case '\n':
-        REQUIRE(state == RIGHT);
-        links = link_nodes(links, left, right);
-        left  = 0;
+      ++c;  // Skip the hyphen.
+      while (true) {
         right = 0;
-        state = LEFT;
-        break;
-      default: {  // We found a digit.
-        switch (state) {
-        case LEFT:
-          left = left * 10 + (uint32_t)(*c - '0');
-          break;
-        case RIGHT:
-          right = right * 10 + (uint32_t)(*c - '0');
+        while (*c != ',' && *c != '\n' && c < input.end) {
+          right = right * 10 + (*(c++) - '0');
+        }
+        links = link_nodes(links, left, right);
+        if (c >= input.end) {
           break;
         }
-        break;
-      }
+        if (*(c++) == '\n') {
+          break;
+        }
       }
     }
     links = link_nodes(links, left, right);  // Link the last element.
