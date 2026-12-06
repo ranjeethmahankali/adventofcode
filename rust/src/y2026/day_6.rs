@@ -61,6 +61,29 @@ In the above example, if you were to instead place the light with ID 1 at 11,20,
 above.)
 
 Once the lighting system is correctly positioned, what are the coordinates of the light with ID 2026?
+
+--- Part Two ---
+
+Based on your analysis, the Elves start to untangle the giant grid of lights and wires. Directly connected lights are all the same distance
+apart, and the wires neatly form squares with lights at the corners. However, they quickly realize a new problem: they don't know the
+correct orientation for the grid!
+
+Fortunately, the lighting system also comes with a method that can be used to set up the grid in exactly the correct orientation by putting
+the lights with IDs 1, 2, and 3 at specific coordinates:
+
+* The light with ID 1 goes at coordinates 47,30.
+* The light with ID 2 goes at coordinates 29,59.
+* The light with ID 3 goes at coordinates 56,35.
+
+After flipping and rotating the grid appropriately to line up those lights at the necessary positions, the lighting system is correctly
+oriented.
+
+In the above example, if you were to instead place the light with ID 1 at 11,20, place the light with ID 2 at 10,22, and place the light with ID
+3 at 12,20, then the light with ID 7 would end up at coordinates 12,22. (This example uses much smaller coordinates for light IDs 1, 2, and
+3 because it unfolds into a much smaller shape than your actual input. Your actual input should use the three coordinates in the list
+above.)
+
+Once the lighting system is correctly positioned, what are the coordinates of the light with ID 2026?
 */
 
 use std::collections::VecDeque;
@@ -71,13 +94,15 @@ pub const TESTS: &[Case] = cases![t_part_1_and_2];
 pub const BENCHES: &[Case] = cases![b_part_1_and_2];
 
 #[inline(always)]
-fn ensure_length<T: Clone>(v: &mut Vec<T>, a: usize, b: usize, default: T) {
+fn ensure_length<T: Clone, F: Fn() -> T>(v: &mut Vec<T>, a: usize, b: usize, default_fn: F) {
     let n = a.max(b) + 1;
     if v.len() < n {
-        v.resize(n, default);
+        v.resize(n, default_fn());
     }
 }
 
+/// Find the chain of edges, then do a sweep to the connected nodes to assign the coordinate
+/// value. Return the largest coordinate seen.
 fn sweep_coord(
     counts: &Vec<usize>,
     links: &Vec<[usize; 4]>,
@@ -86,7 +111,7 @@ fn sweep_coord(
     corner: usize,
     queue: &mut VecDeque<(usize, i32)>,
     coord: usize,
-) {
+) -> i32 {
     // Tag chain of edge nodes.
     queue.push_back((corner, 0));
     visited.fill(false);
@@ -104,13 +129,16 @@ fn sweep_coord(
             .expect("Cannot find next");
     }
     // Sweep the chain and assign coordinate.
+    let mut cmax = 0i32;
     while let Some((n, c)) = queue.pop_front() {
         positions[n][coord] = c;
+        cmax = cmax.max(c);
         if let Some(&next) = links[n][..counts[n]].iter().find(|n| !visited[**n]) {
             queue.push_back((next, c + 1));
             visited[next] = true;
         }
     }
+    cmax
 }
 
 /// Solve the puzzle `input` for both parts 1 and 2. `placements` and `query` are for the second
@@ -126,8 +154,8 @@ fn solve(input: &str, placements: [(usize, i32, i32); 3], query: usize) -> (usiz
                 .map(|n| n.parse::<usize>().expect("Cannot parse integer") - 1); // Subtract because ids start from 1.
             let first = nums.next().unwrap();
             for n in nums {
-                ensure_length(&mut counts, first, n, 0);
-                ensure_length(&mut links, first, n, [usize::MAX; 4]);
+                ensure_length(&mut counts, first, n, || 0);
+                ensure_length(&mut links, first, n, || [usize::MAX; 4]);
                 links[first][counts[first]] = n;
                 counts[first] += 1;
                 links[n][counts[n]] = first;
@@ -145,7 +173,7 @@ fn solve(input: &str, placements: [(usize, i32, i32); 3], query: usize) -> (usiz
     positions[corner] = [0, 0];
     visited[corner] = true;
     let mut queue = VecDeque::<(usize, i32)>::new();
-    for coord in 0..2 {
+    let [xmax, ymax] = [0, 1].map(|coord| {
         sweep_coord(
             &counts,
             &links,
@@ -154,17 +182,11 @@ fn solve(input: &str, placements: [(usize, i32, i32); 3], query: usize) -> (usiz
             corner,
             &mut queue,
             coord,
-        );
-    }
+        )
+    });
     let light_middle = {
-        let (x, y) = positions
-            .iter()
-            // Ids are not contiguous, so there will be sentinel values in our positions array.
-            .filter(|[x, y]| *x != i32::MAX && *y != i32::MAX)
-            .fold((0i32, 0i32), |(xmax, ymax), [x, y]| {
-                (xmax.max(*x), ymax.max(*y))
-            });
-        let target = [(x + 1) / 2, (y + 1) / 2];
+        // Assume we have odd number of rows and cols, which means the zero based index is even.
+        let target = [(xmax + 1) / 2, (ymax + 1) / 2];
         1 + positions // Add 1 back because we used zero indexing.
             .iter()
             .position(move |p| *p == target)
