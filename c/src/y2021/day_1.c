@@ -109,7 +109,7 @@ static inline char const *read_input_once()
   return INPUT;
 }
 
-static uint32_t parse_integer(StrView line)
+static inline uint32_t parse_integer(StrView line)
 {
   uint32_t n = 0;
   for (char *c = line.start; c < line.end; ++c) {
@@ -141,7 +141,7 @@ typedef struct
   uint8_t  pos;
 } Ring;
 
-uint32_t ring_push(Ring *ring, uint32_t value)
+static inline uint32_t ring_push(Ring *ring, uint32_t value)
 {
   uint32_t old             = ring->numbers[ring->pos];
   ring->numbers[ring->pos] = value;
