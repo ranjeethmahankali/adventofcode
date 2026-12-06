@@ -63,12 +63,12 @@ above.)
 Once the lighting system is correctly positioned, what are the coordinates of the light with ID 2026?
 */
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::VecDeque;
 
 use crate::Case;
 
-pub const TESTS: &[Case] = cases![t_part_1];
-pub const BENCHES: &[Case] = cases![b_part_1];
+pub const TESTS: &[Case] = cases![t_part_1_and_2];
+pub const BENCHES: &[Case] = cases![b_part_1_and_2];
 
 #[inline(always)]
 fn ensure_length<T: Clone>(v: &mut Vec<T>, a: usize, b: usize, default: T) {
@@ -78,14 +78,52 @@ fn ensure_length<T: Clone>(v: &mut Vec<T>, a: usize, b: usize, default: T) {
     }
 }
 
-fn part_1(input: &str) -> usize {
+fn sweep_coord(
+    counts: &Vec<usize>,
+    links: &Vec<[usize; 4]>,
+    positions: &mut Vec<[i32; 2]>,
+    visited: &mut Vec<bool>,
+    corner: usize,
+    queue: &mut VecDeque<(usize, i32)>,
+    coord: usize,
+) {
+    // Tag chain of edge nodes.
+    queue.push_back((corner, 0));
+    visited.fill(false);
+    visited[corner] = true;
+    let mut next = links[corner][coord];
+    loop {
+        queue.push_back((next, 0));
+        visited[next] = true;
+        if counts[next] == 2 {
+            break;
+        }
+        next = *links[next][..counts[next]]
+            .iter()
+            .find(|n| counts[**n] < 4 && !visited[**n])
+            .expect("Cannot find next");
+    }
+    // Sweep the chain and assign coordinate.
+    while let Some((n, c)) = queue.pop_front() {
+        positions[n][coord] = c;
+        if let Some(&next) = links[n][..counts[n]].iter().find(|n| !visited[**n]) {
+            queue.push_back((next, c + 1));
+            visited[next] = true;
+        }
+    }
+}
+
+/// Solve the puzzle `input` for both parts 1 and 2. `placements` and `query` are for the second
+/// part of the puzzle. Returns a tuple of solutions for parts 1 and 2. Solution for the second part
+/// itself is a tuple of the coordinates of the queried light bulb.
+fn solve(input: &str, placements: [(usize, i32, i32); 3], query: usize) -> (usize, (i32, i32)) {
     // Parse the strings into integers.
     let (counts, links) = input.trim().lines().fold(
         (Vec::<usize>::new(), Vec::<[usize; 4]>::new()),
         |(mut counts, mut links), line| {
             let mut nums = line
                 .split(&['-', ','])
-                .map(|n| n.parse::<usize>().expect("Cannot parse integer") - 1); // Subtract because ids start from 1.
+                .map(|n| n.parse::<usize>().expect("Cannot parse integer")); // Subtract because ids start from 1.
             let first = nums.next().unwrap();
             for n in nums {
                 ensure_length(&mut counts, first, n, 0);
@@ -98,32 +136,77 @@ fn part_1(input: &str) -> usize {
             (counts, links)
         },
     );
-    let mut depths = vec![usize::MAX; counts.len()];
-    // Push all edges onto the queue.
-    let mut queue = VecDeque::<(usize, usize)>::from_iter(
-        counts
-            .iter()
-            .enumerate()
-            .filter_map(|(i, n)| if *n < 4 { Some((i, 0)) } else { None }),
-    );
-    while let Some((n, depth)) = queue.pop_front() {
-        if depth < depths[n] {
-            depths[n] = depth;
-            queue.extend(links[n][..counts[n]].iter().map(|l| (*l, depth + 1)));
-        }
-    }
-    1 + depths
+    let mut positions = vec![[i32::MAX; 2]; counts.len()];
+    let mut visited = vec![false; counts.len()];
+    let corner = counts
         .iter()
-        .enumerate()
-        .max_by_key(|(_i, d)| **d)
-        .expect("Cannot find the max of this list")
-        .0
+        .position(|n| *n == 2)
+        .expect("Cannot find a corner light");
+    positions[corner] = [0, 0];
+    visited[corner] = true;
+    let mut queue = VecDeque::<(usize, i32)>::new();
+    for coord in 0..2 {
+        sweep_coord(
+            &counts,
+            &links,
+            &mut positions,
+            &mut visited,
+            corner,
+            &mut queue,
+            coord,
+        );
+    }
+    let light_middle = {
+        let (x, y) = positions.iter().fold((0i32, 0i32), |(xmax, ymax), [x, y]| {
+            (
+                if *x != i32::MAX { xmax.max(*x) } else { xmax },
+                if *y != i32::MAX { ymax.max(*y) } else { ymax },
+            )
+        });
+        let target = [(x + 1) / 2, (y + 1) / 2];
+        positions
+            .iter()
+            .position(move |p| *p == target)
+            .expect("Cannot find middle light")
+    };
+    let (id0, x0, y0) = placements[0];
+    let (id1, mut x1, mut y1) = placements[1];
+    let (id2, mut x2, mut y2) = placements[2];
+    let [cx0, cy0] = positions[id0];
+    let [mut cx1, mut cy1] = positions[id1];
+    let [mut cx2, mut cy2] = positions[id2];
+    (x1, y1, x2, y2) = (x1 - x0, y1 - y0, x2 - x0, y2 - y0);
+    (cx1, cy1, cx2, cy2) = (cx1 - cx0, cy1 - cy0, cx2 - cx0, cy2 - cy0);
+    let rotmat = [
+        [1, 0, 0, 1],
+        [-1, 0, 0, 1],
+        [1, 0, 0, -1],
+        [-1, 0, 0, -1],
+        [0, 1, 1, 0],
+        [0, -1, 1, 0],
+        [0, 1, -1, 0],
+        [0, -1, -1, 0],
+    ]
+    .iter()
+    .find(|mat| {
+        mat[0] * cx1 + mat[1] * cy1 == x1
+            && mat[2] * cx1 + mat[3] * cy1 == y1
+            && mat[0] * cx2 + mat[1] * cy2 == x2
+            && mat[2] * cx2 + mat[3] * cy2 == y2
+    })
+    .expect("Cannot solve for rotation");
+    let [mut qx, mut qy] = positions[query];
+    qx -= cx0;
+    qy -= cy0;
+    let rqx = rotmat[0] * qx + rotmat[1] * qy;
+    let rqy = rotmat[2] * qx + rotmat[3] * qy;
+    (light_middle, (rqx + x0, rqy + y0))
 }
 
-fn t_part_1() {
+fn t_part_1_and_2() {
     assert_eq!(
-        6,
-        part_1(
+        (6, (12, 22)),
+        solve(
             "
 7-8
 6-9,8
@@ -131,15 +214,23 @@ fn t_part_1() {
 5-7,6,2
 9-2,4
 3-1
-8-3
-"
+8-3",
+            [(1, 11, 20), (2, 10, 22), (3, 12, 20)],
+            7
         )
     );
-    assert_eq!(part_1(INPUT), 625);
+    assert_eq!(
+        solve(INPUT, [(1, 47, 30), (2, 29, 59), (3, 56, 35),], 2026),
+        (625, (43, 37))
+    );
 }
 
-fn b_part_1() {
-    std::hint::black_box(part_1(std::hint::black_box(INPUT)));
+fn b_part_1_and_2() {
+    solve(
+        std::hint::black_box(INPUT),
+        std::hint::black_box([(1, 47, 30), (2, 29, 59), (3, 56, 35)]),
+        std::hint::black_box(2026),
+    );
 }
 
 const INPUT: &str = include_str!("../../../inputs/2026/day_6.txt");
