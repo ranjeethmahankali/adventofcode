@@ -340,6 +340,5 @@ void register_2026_day_5(Case **tests, Case **benches)
 {
   REQUIRE(arr_push(*tests, ((Case) {"2026_day_5_edge_cases", t_edge_cases})) == OK);
   REQUIRE(arr_push(*tests, ((Case) {"2026_day_5_part_1_and_2", t_part_1_and_2})) == OK);
-  REQUIRE(arr_push(*tests, ((Case) {"2026_day_5_part_1_and_2", b_part_1_and_2})) == OK);
   REQUIRE(arr_push(*benches, ((Case) {"2026_day_5_part_1_and_2", b_part_1_and_2})) == OK);
 }
