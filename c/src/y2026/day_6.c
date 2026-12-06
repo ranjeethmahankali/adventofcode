@@ -213,16 +213,15 @@ static void solve(
   // Parse the graph from the string.
   Link *links = NULL;
   {
-    StrView  input = sv_trim(sv_from_str((char *)input_str));
-    uint32_t left = 0, right = 0;
+    StrView input = sv_trim(sv_from_str((char *)input_str));
     for (char *c = input.start; c < input.end;) {
-      left = 0;
+      uint32_t left = 0;
       while (*c != '-') {
         left = left * 10 + (*(c++) - '0');
       }
       ++c;  // Skip the hyphen.
       while (true) {
-        right = 0;
+        uint32_t right = 0;
         while (*c != ',' && *c != '\n' && c < input.end) {
           right = right * 10 + (*(c++) - '0');
         }

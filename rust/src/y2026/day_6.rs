@@ -93,20 +93,11 @@ use crate::Case;
 pub const TESTS: &[Case] = cases![t_part_1_and_2];
 pub const BENCHES: &[Case] = cases![b_part_1_and_2];
 
-#[inline(always)]
-fn ensure_length<T: Clone, F: Fn() -> T>(v: &mut Vec<T>, a: usize, b: usize, default_fn: F) {
-    let n = a.max(b) + 1;
-    if v.len() < n {
-        v.resize(n, default_fn());
-    }
-}
-
 /// Find the chain of edges, then do a sweep to the connected nodes to assign the coordinate
 /// value. Return the largest coordinate seen.
 fn sweep_coord(
-    counts: &Vec<usize>,
-    links: &Vec<[usize; 4]>,
-    positions: &mut Vec<[i32; 2]>,
+    links: &[Link],
+    positions: &mut [[i32; 2]],
     visited: &mut Vec<bool>,
     corner: usize,
     queue: &mut VecDeque<(usize, i32)>,
@@ -116,16 +107,16 @@ fn sweep_coord(
     queue.push_back((corner, 0));
     visited.fill(false);
     visited[corner] = true;
-    let mut next = links[corner][coord];
+    let mut next = links[corner].links[coord];
     loop {
         queue.push_back((next, 0));
         visited[next] = true;
-        if counts[next] == 2 {
+        if links[next].count == 2 {
             break;
         }
-        next = *links[next][..counts[next]]
+        next = *links[next].links[..links[next].count]
             .iter()
-            .find(|n| counts[**n] < 4 && !visited[**n])
+            .find(|n| links[**n].count < 4 && !visited[**n])
             .expect("Cannot find next");
     }
     // Sweep the chain and assign coordinate.
@@ -133,7 +124,10 @@ fn sweep_coord(
     while let Some((n, c)) = queue.pop_front() {
         positions[n][coord] = c;
         cmax = cmax.max(c);
-        if let Some(&next) = links[n][..counts[n]].iter().find(|n| !visited[**n]) {
+        if let Some(&next) = links[n].links[..links[n].count]
+            .iter()
+            .find(|n| !visited[**n])
+        {
             queue.push_back((next, c + 1));
             visited[next] = true;
         }
@@ -141,41 +135,75 @@ fn sweep_coord(
     cmax
 }
 
+#[derive(Default)]
+struct Link {
+    links: [usize; 4],
+    count: usize,
+}
+
+fn link_lights(links: &mut Vec<Link>, left: usize, right: usize) {
+    let n = 1 + left.max(right);
+    if n > links.len() {
+        links.resize_with(n, || Link::default());
+    }
+    let nleft = links[left].count;
+    let nright = links[right].count;
+    assert!(nleft < 4 && nright < 4);
+    links[left].links[nleft] = right;
+    links[right].links[nright] = left;
+    links[left].count += 1;
+    links[right].count += 1;
+}
+
 /// Solve the puzzle `input` for both parts 1 and 2. `placements` and `query` are for the second
 /// part of the puzzle. Returns a tuple of solutions for parts 1 and 2. Solution for the second part
 /// itself is a tuple of the coordinates of the queried light bulb.
 fn solve(input: &str, placements: [(usize, i32, i32); 3], query: usize) -> (usize, (i32, i32)) {
     // Parse the strings into integers.
-    let (counts, links) = input.trim().lines().fold(
-        (Vec::<usize>::new(), Vec::<[usize; 4]>::new()),
-        |(mut counts, mut links), line| {
-            let mut nums = line
-                .split(&['-', ','])
-                .map(|n| n.parse::<usize>().expect("Cannot parse integer"));
-            let first = nums.next().unwrap();
-            for n in nums {
-                ensure_length(&mut counts, first, n, || 0);
-                ensure_length(&mut links, first, n, || [usize::MAX; 4]);
-                links[first][counts[first]] = n;
-                counts[first] += 1;
-                links[n][counts[n]] = first;
-                counts[n] += 1;
+    let links = {
+        let mut links = Vec::new();
+        let mut bytes = input.trim().bytes().peekable();
+        'parse_line: loop {
+            // Parse the left integer.
+            let mut left = 0usize;
+            while let Some(c) = bytes.next()
+                && c != b'-'
+            {
+                left = left * 10 + ((c - b'0') as usize);
             }
-            (counts, links)
-        },
-    );
-    let mut positions = vec![[i32::MAX; 2]; counts.len()];
-    let mut visited = vec![false; counts.len()];
-    let corner = counts
+            loop {
+                let mut right = 0usize;
+                'parse_right: while let Some(c) = bytes.next() {
+                    match c {
+                        b',' => {
+                            link_lights(&mut links, left, right);
+                            break 'parse_right;
+                        }
+                        b'\n' => {
+                            link_lights(&mut links, left, right);
+                            continue 'parse_line;
+                        }
+                        c => right = right * 10 + ((c - b'0') as usize),
+                    }
+                }
+                if bytes.peek().is_none() {
+                    link_lights(&mut links, left, right);
+                    break 'parse_line links;
+                }
+            }
+        }
+    };
+    let mut positions = vec![[i32::MAX; 2]; links.len()];
+    let mut visited = vec![false; links.len()];
+    let corner = links
         .iter()
-        .position(|n| *n == 2)
+        .position(|n| n.count == 2)
         .expect("Cannot find a corner light");
     positions[corner] = [0, 0];
     visited[corner] = true;
     let mut queue = VecDeque::<(usize, i32)>::new();
     let [xmax, ymax] = [0, 1].map(|coord| {
         sweep_coord(
-            &counts,
             &links,
             &mut positions,
             &mut visited,
