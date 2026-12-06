@@ -124,6 +124,7 @@ static Link *link_nodes(Link *links, uint32_t left, uint32_t right)
   if (++n > arr_len(links)) {
     arr_resize(links, n);
   }
+  REQUIRE(links[left].count < 4 && links[right].count < 4);
   links[left].links[links[left].count++]   = right;
   links[right].links[links[right].count++] = left;
   return links;
