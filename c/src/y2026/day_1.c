@@ -190,6 +190,7 @@ static void solve(char const *input_str, uint32_t output[2])
   output[0] = high[0].key * high[1].key * high[2].key;
   output[1] = low[0].key * low[1].key * low[2].key;
   hmap_free(counts);
+  arr_free(nums);
 }
 
 static const char EXAMPLE[] =

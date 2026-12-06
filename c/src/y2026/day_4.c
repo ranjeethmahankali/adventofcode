@@ -152,6 +152,7 @@ static uint32_t part_1(char const *input_str)
     StrView line = sv_split_line(&input);
     total += find_cycle(line, &pattern_buf);
   }
+  arr_free(pattern_buf);
   return total;
 }
 

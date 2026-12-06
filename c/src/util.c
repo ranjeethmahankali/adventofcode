@@ -223,21 +223,6 @@ void *_que_push_grow(void *ptr, size_t const elemsize)
   return ptr;
 }
 
-size_t _que_pushed_back(void *ptr)
-{
-  _QueueHeader *h = _que_header(ptr);
-  REQUIRE_WITH_MSG(h != NULL && ptr != NULL,
-                   "This function shouldn't be called on empty queues");
-  assert(popcount64(h->capacity) == 1);
-  size_t const newback = (1 + h->back) & (h->capacity - 1);
-  REQUIRE_WITH_MSG(
-    newback != h->front,
-    "This should never be called on a queue that doesn't have a large enough buffer");
-  size_t const back = h->back;
-  h->back           = newback;
-  return back;
-}
-
 size_t _que_popped_front(void *ptr)
 {
   _QueueHeader *h = _que_header(ptr);
@@ -733,7 +718,8 @@ void hmap_clear(void *ptr)
   h->n_used    = 0;
   h->n_removed = 0;
   memset(h->buckets, 0, arr_len(h->buckets) * sizeof(_HashBucket));
-  memset(h->temp_buckets, 0, arr_len(h->temp_buckets) * sizeof(_HashBucket));
+  // temp_buckets is left alone: it may be NULL (memset on NULL is UB even for 0 bytes),
+  // and grow/compact clear it before every use anyway.
   size_t const INVALID_IDX = SIZE_MAX;
   arr_fill(h->slots, INVALID_IDX);
   h->last_inserted = 0;

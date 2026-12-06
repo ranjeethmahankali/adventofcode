@@ -269,14 +269,28 @@ static inline void que_clear(void *ptr)
   }
 }
 
-size_t _que_pushed_back(void *ptr);
+// Fast path for que_push: true if the queue exists and has a free slot, so the push needs
+// no allocation. Capacity is always a power of 2, so the ring index wraps with a mask.
+static inline bool _que_has_room(void *ptr)
+{
+  _QueueHeader const *h = _que_header(ptr);
+  return h != NULL && ((h->back + 1) & (h->capacity - 1)) != h->front;
+}
+
+// Advance the back of the queue past the slot that was just written. Only valid after
+// _que_has_room or _que_push_grow made sure there is room.
+static inline void _que_pushed_back(void *ptr)
+{
+  _QueueHeader *h = _que_header(ptr);
+  h->back         = (h->back + 1) & (h->capacity - 1);
+}
 
 /**
  * Push the new value to the back of the queue. Status is returned indicating whether the
- * operation was successful.
+ * operation was successful. Only allocates (out of line) when the queue is missing or full.
  */
-#define que_push(ptr, val)                                                    \
-  (((ptr) = _que_push_grow(ptr, sizeof *(ptr)))                               \
+#define que_push(ptr, val)                                                     \
+  ((_que_has_room((ptr)) || ((ptr) = _que_push_grow((ptr), sizeof *(ptr))))    \
      ? ((ptr)[_que_header((ptr))->back] = (val), _que_pushed_back((ptr)), OK) \
      : ALLOC_FAILED)
 

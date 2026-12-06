@@ -309,6 +309,7 @@ static void solve(char const *input_str, uint32_t *result_1, uint32_t *result_2)
         }
       }
     }
+    que_free(queue);
   }
   arr_free(buttons);
 }

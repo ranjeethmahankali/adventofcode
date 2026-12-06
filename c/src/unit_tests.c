@@ -3389,11 +3389,13 @@ void test_hset_str_is_empty_comprehensive(void)
   REQUIRE_WITH_MSG(hset_is_empty(set), "Reserved but unused set should be empty");
   // Test during population and clearing cycles
   for (int cycle = 0; cycle < 3; cycle++) {
+    // String sets store the key pointer, not a copy, so each key needs its own buffer
+    // that outlives its time in the set.
+    char keys[8][20];
     // Add elements
     for (int i = 0; i < 8; i++) {
-      char key[20];
-      snprintf(key, sizeof(key), "cycle_%d_item_%d", cycle, i);
-      hset_str_put(set, key);
+      snprintf(keys[i], sizeof(keys[i]), "cycle_%d_item_%d", cycle, i);
+      hset_str_put(set, keys[i]);
     }
     REQUIRE_WITH_MSG(!hset_is_empty(set), "Set should not be empty during population");
     // Remove elements
