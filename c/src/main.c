@@ -10,6 +10,7 @@
 #include "case.h"
 #include "util.h"
 
+void register_2021(Case **tests, Case **benches);
 void register_2026(Case **tests, Case **benches);
 
 static char const USAGE[] =
@@ -146,6 +147,7 @@ int main(int argc, char **argv)
     tests = benches = true;
 
   Case *all_tests = NULL, *all_benches = NULL;
+  register_2021(&all_tests, &all_benches);
   register_2026(&all_tests, &all_benches);
 
   Case *selected_tests   = tests ? select_cases(all_tests, filters, n_filters) : NULL;
