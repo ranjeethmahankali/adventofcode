@@ -5,18 +5,21 @@ mod day_2;
 mod day_3;
 mod day_4;
 mod day_5;
+mod day_6;
 
 pub const TESTS: &[Case] = concat_cases!(
     day_1::TESTS,
     day_2::TESTS,
     day_3::TESTS,
     day_4::TESTS,
-    day_5::TESTS
+    day_5::TESTS,
+    day_6::TESTS
 );
 pub const BENCHES: &[Case] = concat_cases!(
     day_1::BENCHES,
     day_2::BENCHES,
     day_3::BENCHES,
     day_4::BENCHES,
-    day_5::BENCHES
+    day_5::BENCHES,
+    day_6::BENCHES
 );
