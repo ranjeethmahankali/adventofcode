@@ -123,7 +123,7 @@ fn solve(input: &str, placements: [(usize, i32, i32); 3], query: usize) -> (usiz
         |(mut counts, mut links), line| {
             let mut nums = line
                 .split(&['-', ','])
-                .map(|n| n.parse::<usize>().expect("Cannot parse integer")); // Subtract because ids start from 1.
+                .map(|n| n.parse::<usize>().expect("Cannot parse integer") - 1); // Subtract because ids start from 1.
             let first = nums.next().unwrap();
             for n in nums {
                 ensure_length(&mut counts, first, n, 0);
@@ -157,14 +157,15 @@ fn solve(input: &str, placements: [(usize, i32, i32); 3], query: usize) -> (usiz
         );
     }
     let light_middle = {
-        let (x, y) = positions.iter().fold((0i32, 0i32), |(xmax, ymax), [x, y]| {
-            (
-                if *x != i32::MAX { xmax.max(*x) } else { xmax },
-                if *y != i32::MAX { ymax.max(*y) } else { ymax },
-            )
-        });
+        let (x, y) = positions
+            .iter()
+            // Ids are not contiguous, so there will be sentinel values in our positions array.
+            .filter(|[x, y]| *x != i32::MAX && *y != i32::MAX)
+            .fold((0i32, 0i32), |(xmax, ymax), [x, y]| {
+                (xmax.max(*x), ymax.max(*y))
+            });
         let target = [(x + 1) / 2, (y + 1) / 2];
-        positions
+        1 + positions // Add 1 back because we used zero indexing.
             .iter()
             .position(move |p| *p == target)
             .expect("Cannot find middle light")
@@ -172,6 +173,7 @@ fn solve(input: &str, placements: [(usize, i32, i32); 3], query: usize) -> (usiz
     let (id0, x0, y0) = placements[0];
     let (id1, mut x1, mut y1) = placements[1];
     let (id2, mut x2, mut y2) = placements[2];
+    let (id0, id1, id2) = (id0 - 1, id1 - 1, id2 - 1);
     let [cx0, cy0] = positions[id0];
     let [mut cx1, mut cy1] = positions[id1];
     let [mut cx2, mut cy2] = positions[id2];
@@ -195,7 +197,7 @@ fn solve(input: &str, placements: [(usize, i32, i32); 3], query: usize) -> (usiz
             && mat[2] * cx2 + mat[3] * cy2 == y2
     })
     .expect("Cannot solve for rotation");
-    let [mut qx, mut qy] = positions[query];
+    let [mut qx, mut qy] = positions[query - 1]; // Subtract 1 because we use zero indexing and they use 1 indexing.
     qx -= cx0;
     qy -= cy0;
     let rqx = rotmat[0] * qx + rotmat[1] * qy;
