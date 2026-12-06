@@ -16,9 +16,9 @@
 //                            small util.c functions (queue, array helpers) can be inlined
 //                            into the solutions. -O3 is repeated on the link line because
 //                            that is where the cross-file code generation happens. The
-//                            link uses -flto=JOBS so GCC compiles its link time
+//                            link uses -flto=auto so GCC compiles its link time
 //                            partitions in parallel; that only affects build time, not
-//                            the output.
+//                            the output. Clang treats it the same as plain -flto.
 //   -Wno-stringop-overflow   Link only. With LTO, GCC inlines _str_remove_impl and
 //                            _arr_remove_impl into unit tests that pass out-of-range
 //                            indices, and warns about a memmove of size (size_t)-10 on a
@@ -46,9 +46,6 @@
 #define BUILD_DIR "build"
 #define OBJ_DIR BUILD_DIR "/c"
 #define JOBS 8
-// String form of JOBS, for flags like -flto=8.
-#define STRINGIFY_(x) #x
-#define STRINGIFY(x) STRINGIFY_(x)
 
 typedef struct
 {
@@ -222,7 +219,7 @@ static bool build(Target const *t, Paths const *headers)
     nob_cmd_append(&cmd,
                    "cc",
                    "-O3",
-                   "-flto=" STRINGIFY(JOBS),
+                   "-flto=auto",
                    "-Wno-stringop-overflow",
                    "-o",
                    t->binary);
