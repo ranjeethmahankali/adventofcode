@@ -4789,6 +4789,58 @@ void test_hset_put_returns_inserted(void)
   hset_free(strs);
 }
 
+// Clearing empties the queue but keeps its buffer, including when the ring has wrapped.
+void test_que_clear(void)
+{
+  int *q = NULL;
+  que_clear(q);  // NULL is a no-op.
+  REQUIRE(q == NULL);
+  REQUIRE(que_is_empty(q));
+  for (int round = 0; round < 3; ++round) {
+    // Wrap the ring: fill it, drain most of it, then push past the end of the buffer.
+    for (int i = 0; i < 6; ++i)
+      REQUIRE(que_push(q, i) == OK);
+    for (int i = 0; i < 5; ++i) {
+      int v = -1;
+      REQUIRE(que_pop(q, &v) == OK && v == i);
+    }
+    for (int i = 6; i < 11; ++i)
+      REQUIRE(que_push(q, i) == OK);
+    _QueueHeader const *h        = _que_header(q);
+    size_t const        capacity = h->capacity;
+    REQUIRE(h->back < h->front);  // Wrapped.
+    REQUIRE(que_len(q) == 6);
+    que_clear(q);
+    h = _que_header(q);
+    REQUIRE(que_is_empty(q));
+    REQUIRE(que_len(q) == 0);
+    REQUIRE(h->capacity == capacity);  // Buffer is kept.
+    int v = -1;
+    REQUIRE(que_pop(q, &v) == OUT_OF_BOUNDS);
+    // Refill to one short of capacity, which must not grow, and drain in FIFO order.
+    for (int i = 0; i < (int)capacity - 1; ++i)
+      REQUIRE(que_push(q, 100 + i) == OK);
+    REQUIRE(_que_header(q)->capacity == capacity);
+    REQUIRE(que_len(q) == capacity - 1);
+    for (int i = 0; i < (int)capacity - 1; ++i) {
+      REQUIRE(que_pop(q, &v) == OK && v == 100 + i);
+    }
+    REQUIRE(que_is_empty(q));
+    que_clear(q);  // Clearing an already empty queue is fine.
+    REQUIRE(que_is_empty(q));
+  }
+  // Growing after a clear keeps FIFO order.
+  que_clear(q);
+  for (int i = 0; i < 1000; ++i)
+    REQUIRE(que_push(q, i) == OK);
+  for (int i = 0; i < 1000; ++i) {
+    int v = -1;
+    REQUIRE(que_pop(q, &v) == OK && v == i);
+  }
+  REQUIRE(que_is_empty(q));
+  que_free(q);
+}
+
 #define TEST_CASE(func) ((Case) {#func, func})
 
 int main(void)
@@ -4939,6 +4991,7 @@ int main(void)
     TEST_CASE(test_hmap_clear),
     TEST_CASE(test_hset_clear),
     TEST_CASE(test_hset_put_returns_inserted),
+    TEST_CASE(test_que_clear),
   };
   // Passing tests print nothing. A failing test aborts, and its REQUIRE message names the
   // function it failed in.

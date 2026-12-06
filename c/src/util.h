@@ -260,6 +260,15 @@ void *_que_push_grow(void *ptr, size_t const elemsize);
  */
 bool que_is_empty(void *ptr);
 
+static inline void que_clear(void *ptr)
+{
+  _QueueHeader *h = _que_header(ptr);
+  if (h) {
+    h->front = 0;
+    h->back  = 0;
+  }
+}
+
 size_t _que_pushed_back(void *ptr);
 
 /**
