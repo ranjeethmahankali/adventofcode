@@ -93,7 +93,7 @@ Once the lighting system is correctly positioned, what are the coordinates of th
 #include <string.h>
 #include <util.h>
 
-static inline char const *read_input_once()
+static inline char const *read_input_once(void)
 {
   static char const *INPUT = NULL;
   if (INPUT == NULL) {
@@ -205,10 +205,10 @@ static void solve(
   char const *input_str,
   // Just learned now: The compiler will enforce at an array of at least 3
   // values with this static keyword. Not fool proof, but better than nothing.
-  Placement placements[static 3],
+  Placement placements[3],
   uint32_t  query,
   uint32_t *out_middle_light,
-  int32_t   out_query_coords[static 2])
+  int32_t   out_query_coords[2])
 {
   // Parse the graph from the string.
   Link *links = NULL;
@@ -306,7 +306,7 @@ static void solve(
   que_free(queue);
 }
 
-static void t_part_1_and_2()
+static void t_part_1_and_2(void)
 {
   int32_t  query_pos[2] = {0};
   uint32_t middle_light = UINT32_MAX;
@@ -341,7 +341,7 @@ static void t_part_1_and_2()
   REQUIRE(query_pos[0] == 43 && query_pos[1] == 37);
 }
 
-static void b_part_1_and_2()
+static void b_part_1_and_2(void)
 {
   char const *input = read_input_once();
   REQUIRE(input != NULL);

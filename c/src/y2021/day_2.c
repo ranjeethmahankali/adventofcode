@@ -108,7 +108,7 @@ course. What do you get if you multiply your final horizontal position by your f
 #include <case.h>
 #include <util.h>
 
-static inline char const *read_input_once()
+static inline char const *read_input_once(void)
 {
   static char const *INPUT = NULL;
   if (INPUT == NULL) {
@@ -172,7 +172,7 @@ static int32_t part_2(char const *input_str)
   return x * y;
 }
 
-static void t_part_1()
+static void t_part_1(void)
 {
   REQUIRE(150 == part_1("forward 5\n"
                         "down 5\n"
@@ -185,7 +185,7 @@ static void t_part_1()
   REQUIRE(1714680 == part_1(input));
 }
 
-static void t_part_2()
+static void t_part_2(void)
 {
   REQUIRE(900 == part_2("forward 5\n"
                         "down 5\n"
@@ -198,14 +198,14 @@ static void t_part_2()
   REQUIRE(1963088820 == part_2(input));
 }
 
-static void b_part_1()
+static void b_part_1(void)
 {
   char const *input = read_input_once();
   REQUIRE(input != NULL);
   int32_t answer = part_1(input);
   black_box(&answer);
 }
-static void b_part_2()
+static void b_part_2(void)
 {
   char const *input = read_input_once();
   REQUIRE(input != NULL);

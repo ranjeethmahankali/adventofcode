@@ -52,12 +52,47 @@ static Case *select_cases(Case *all, char **filters, size_t n_filters)
   return out;
 }
 
+#ifdef _WIN32
+#  define WIN32_LEAN_AND_MEAN
+#  include <windows.h>
+
+static uint64_t now_ns(void)
+{
+  // Windows has no clock_gettime. Split into seconds and remainder so the multiplication
+  // by 1e9 can't overflow.
+  static LARGE_INTEGER freq;
+  if (freq.QuadPart == 0)
+    QueryPerformanceFrequency(&freq);
+  LARGE_INTEGER t;
+  QueryPerformanceCounter(&t);
+  uint64_t const ticks = (uint64_t)t.QuadPart;
+  uint64_t const hz    = (uint64_t)freq.QuadPart;
+  return ticks / hz * 1000000000u + ticks % hz * 1000000000u / hz;
+}
+
+// printf writes UTF-8 bytes (the µ in "µs"), but the console decodes them with its own
+// code page, 437 by default. The code page belongs to the console window, not to this
+// process, so put the old one back on exit or the shell is left on UTF-8.
+static UINT g_old_console_cp;
+
+static void restore_console_cp(void)
+{ SetConsoleOutputCP(g_old_console_cp); }
+
+static void use_utf8_console(void)
+{
+  g_old_console_cp = GetConsoleOutputCP();
+  // Both fail harmlessly (return 0) when there is no console, e.g. output to a pipe.
+  if (g_old_console_cp != 0 && SetConsoleOutputCP(CP_UTF8))
+    atexit(restore_console_cp);
+}
+#else
 static uint64_t now_ns(void)
 {
   struct timespec t;
   clock_gettime(CLOCK_MONOTONIC, &t);
   return (uint64_t)t.tv_sec * 1000000000u + (uint64_t)t.tv_nsec;
 }
+#endif
 
 /** Formats a duration like Rust's `{:.2?}`, e.g. "1.23ms". */
 static char const *fmt_duration(char *buf, size_t size, uint64_t ns)
@@ -120,6 +155,9 @@ static void run_benches(Case *cases, int width)
 
 int main(int argc, char **argv)
 {
+#ifdef _WIN32
+  use_utf8_console();
+#endif
   bool   tests = false, benches = false;
   char **filters   = argv + 1;  // Filters are compacted to the front of argv.
   size_t n_filters = 0;

@@ -100,7 +100,7 @@ Consider sums of a three-measurement sliding window. How many sums are larger th
 #include <stdint.h>
 #include <util.h>
 
-static inline char const *read_input_once()
+static inline char const *read_input_once(void)
 {
   static char const *INPUT = NULL;
   if (INPUT == NULL) {
@@ -173,7 +173,7 @@ static uint32_t part_2(char const *input_str)
   return counter;
 }
 
-static void t_part_1()
+static void t_part_1(void)
 {
   REQUIRE(7 == part_1("199\n"
                       "200\n"
@@ -190,7 +190,7 @@ static void t_part_1()
   REQUIRE(1529 == part_1(input));
 }
 
-static void t_part_2()
+static void t_part_2(void)
 {
   REQUIRE(5 == part_2("199\n"
                       "200\n"
@@ -207,7 +207,7 @@ static void t_part_2()
   REQUIRE(1567 == part_2(input));
 }
 
-static void b_part_1()
+static void b_part_1(void)
 {
   char const *input = read_input_once();
   REQUIRE(input != NULL);
@@ -215,7 +215,7 @@ static void b_part_1()
   black_box(&answer);
 }
 
-static void b_part_2()
+static void b_part_2(void)
 {
   char const *input = read_input_once();
   REQUIRE(input != NULL);

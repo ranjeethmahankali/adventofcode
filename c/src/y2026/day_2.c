@@ -91,7 +91,7 @@ cause the robot to travel?
 #include <case.h>
 #include <util.h>
 
-static inline char const *read_input_once()
+static inline char const *read_input_once(void)
 {
   static char const *INPUT = NULL;
   if (INPUT == NULL) {
@@ -155,7 +155,7 @@ static uint32_t part_2(char const *input_str)
   return total;
 }
 
-static void t_part_1()
+static void t_part_1(void)
 {
   REQUIRE(part_1("obbvb") == 16);
   REQUIRE(part_1("roygbv") == 11);
@@ -166,7 +166,7 @@ static void t_part_1()
   REQUIRE(part_1(input) == 3400);
 }
 
-static void b_part_1()
+static void b_part_1(void)
 {
   char const *input = read_input_once();
   REQUIRE(input != NULL);
@@ -174,7 +174,7 @@ static void b_part_1()
   black_box(&answer);
 }
 
-static void t_part_2()
+static void t_part_2(void)
 {
   REQUIRE(part_2("rybryb") == 32);
   REQUIRE(part_2("vrvbvg") == 33);
@@ -185,7 +185,7 @@ static void t_part_2()
   REQUIRE(part_2(input) == 5599);
 }
 
-static void b_part_2()
+static void b_part_2(void)
 {
   char const *input = read_input_once();
   REQUIRE(input != NULL);

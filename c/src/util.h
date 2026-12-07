@@ -1,5 +1,8 @@
 #pragma once
 
+#if defined(_MSC_VER)
+#  include <intrin.h>  // __popcnt, __popcnt64
+#endif
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>

@@ -84,7 +84,7 @@ Analyze your list of IDs again. What do you get if you multiply together the thr
 #include <case.h>
 #include <util.h>
 
-static inline char const *read_input_once()
+static inline char const *read_input_once(void)
 {
   static char const *INPUT = NULL;
   if (INPUT == NULL) {
@@ -216,7 +216,7 @@ static const char EXAMPLE[] =
   "43\n"
   "76\n";
 
-static void t_part_1_and_2()
+static void t_part_1_and_2(void)
 {
   {
     uint32_t output[2] = {0};
@@ -232,7 +232,7 @@ static void t_part_1_and_2()
   }
 }
 
-static void b_part_1_and_2()
+static void b_part_1_and_2(void)
 {
   char const *input = read_input_once();
   REQUIRE(input != NULL);

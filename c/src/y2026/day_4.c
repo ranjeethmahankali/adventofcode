@@ -97,7 +97,7 @@ What is the fewest number of instructions required to reprint the single giant b
 #include <string.h>
 #include <util.h>
 
-static inline char const *read_input_once()
+static inline char const *read_input_once(void)
 {
   static char const *INPUT = NULL;
   if (INPUT == NULL) {
@@ -158,13 +158,13 @@ static uint32_t part_1(char const *input_str)
 
 static uint32_t part_2(char const *input_str)
 {
-  StrView      input = sv_trim(sv_from_str((char *)input_str));
-  char        *code  = NULL;
-  Status const ret   = arr_reserve(code, sv_len(input));
+  StrView input = sv_trim(sv_from_str((char *)input_str));
+  char   *code  = NULL;
+  Status  ret   = arr_reserve(code, sv_len(input));
   REQUIRE(ret == OK);
   while (!sv_is_empty(input)) {
     StrView line = sv_split_line(&input);
-    Status  ret  = str_push_sv(code, line);
+    ret          = str_push_sv(code, line);
     REQUIRE(ret == OK);
   }
   char    *pattern_buf = NULL;
@@ -174,7 +174,7 @@ static uint32_t part_2(char const *input_str)
   return output;
 }
 
-static void t_part_1()
+static void t_part_1(void)
 {
   REQUIRE(16 == part_1("rgbrgbrgbr\n"
                        "?rv\n"
@@ -187,7 +187,7 @@ static void t_part_1()
   REQUIRE(part_1(input) == 8076);
 }
 
-static void t_part_2()
+static void t_part_2(void)
 {
   REQUIRE(16 == part_2("rro??\n"
                        "?g\n"
@@ -208,7 +208,7 @@ static void t_part_2()
   REQUIRE(part_2(input) == 1520);
 }
 
-static void b_part_1()
+static void b_part_1(void)
 {
   char const *input = read_input_once();
   REQUIRE(input != NULL);
@@ -216,7 +216,7 @@ static void b_part_1()
   black_box(&answer);
 }
 
-static void b_part_2()
+static void b_part_2(void)
 {
   char const *input = read_input_once();
   REQUIRE(input != NULL);

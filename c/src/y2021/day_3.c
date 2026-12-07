@@ -49,7 +49,7 @@ power consumption of the submarine? (Be sure to represent your answer in decimal
 #include <stdlib.h>
 #include <util.h>
 
-static inline char const *read_input_once()
+static inline char const *read_input_once(void)
 {
   static char const *INPUT = NULL;
   if (INPUT == NULL) {
@@ -193,21 +193,21 @@ static const char *EXAMPLE =
   "00010\n"
   "01010\n";
 
-static void t_part_1()
+static void t_part_1(void)
 {
   REQUIRE(198 == part_1(EXAMPLE));
   char const *input = read_input_once();
   REQUIRE(738234 == part_1(input));
 }
 
-static void t_part_2()
+static void t_part_2(void)
 {
   REQUIRE(230 == part_2(EXAMPLE));
   char const *input = read_input_once();
   REQUIRE(3969126 == part_2(input));
 }
 
-static void b_part_1()
+static void b_part_1(void)
 {
   char const *input = read_input_once();
   REQUIRE(input != NULL);
@@ -215,7 +215,7 @@ static void b_part_1()
   black_box(&answer);
 }
 
-static void b_part_2()
+static void b_part_2(void)
 {
   char const *input = read_input_once();
   REQUIRE(input != NULL);

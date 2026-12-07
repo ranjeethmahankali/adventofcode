@@ -552,7 +552,7 @@ void test_arr_remove_range(void)
 void test_arr_pop(void)
 {
   double *arr = NULL;
-  double  value;
+  double  value = 0.0;
   // Test pop from empty array (should fail)
   Status result = arr_pop(arr, &value);
   REQUIRE_WITH_MSG(result == OUT_OF_BOUNDS, "Pop from empty array should fail");
@@ -589,7 +589,7 @@ void test_arr_pop(void)
   arr_free(arr);
   // Test with different data types
   int *int_arr = NULL;
-  int  int_value;
+  int  int_value = 0;
   REQUIRE_WITH_MSG(arr_push(int_arr, 42) == OK, "Int push should succeed");
   REQUIRE_WITH_MSG(arr_push(int_arr, 99) == OK, "Int push should succeed");
   result = arr_pop(int_arr, &int_value);
@@ -600,7 +600,7 @@ void test_arr_pop(void)
   // Test with pointers
   const char  *strings[] = {"first", "second", "third"};
   const char **str_arr   = NULL;
-  const char  *str_value;
+  const char  *str_value = NULL;
   REQUIRE_WITH_MSG(arr_push(str_arr, strings[0]) == OK, "String push should succeed");
   REQUIRE_WITH_MSG(arr_push(str_arr, strings[1]) == OK, "String push should succeed");
   REQUIRE_WITH_MSG(arr_push(str_arr, strings[2]) == OK, "String push should succeed");
@@ -3556,13 +3556,13 @@ void test_str_push_special_characters(void)
   str_free(s);
   // Non-ASCII / high bytes
   s = NULL;
-  REQUIRE(str_push(s, (char)0xFF) == OK);
-  REQUIRE(str_push(s, (char)0x80) == OK);
-  REQUIRE(str_push(s, (char)0x01) == OK);
+  REQUIRE(str_push(s, '\xFF') == OK);
+  REQUIRE(str_push(s, '\x80') == OK);
+  REQUIRE(str_push(s, '\x01') == OK);
   REQUIRE(str_len(s) == 3);
-  REQUIRE(s[0] == (char)0xFF);
-  REQUIRE(s[1] == (char)0x80);
-  REQUIRE(s[2] == (char)0x01);
+  REQUIRE(s[0] == '\xFF');
+  REQUIRE(s[1] == '\x80');
+  REQUIRE(s[2] == '\x01');
   REQUIRE(s[3] == '\0');
   str_free(s);
   // Pushing a null byte - the header count still grows,

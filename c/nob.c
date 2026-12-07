@@ -1,8 +1,15 @@
 // Build script for the C solutions.
 //
 // Run everything from the repository root; all paths here are relative to it. Bootstrap
-// once with `cc c/nob.c -o build/nob`, then run `build/nob`. nob rebuilds itself whenever
-// nob.c or nob.h change.
+// once, then run `build/nob`. nob rebuilds itself whenever nob.c or nob.h change.
+//   Linux, macOS:  cc c/nob.c -o build/nob
+//   Windows:       cl /nologo c\nob.c /Fe:build\nob.exe /Fo:build\nob.obj
+//                  (from a developer shell, so cl.exe is on PATH)
+//
+// The compiler that built nob picks the toolchain: MSVC if nob was built with cl.exe,
+// otherwise `cc` with GCC/Clang flags. nob.h makes the same choice when it rebuilds
+// itself. The flags below are the GCC/Clang ones; see compile_cmd() for their MSVC
+// counterparts.
 //
 // Every run:
 //   1. Writes compile_commands.json in the repository root, for clangd.
@@ -38,14 +45,42 @@
 //   build/release/_run_tests      The test runner.
 //   build/c/...                   Object files, mirroring c/src/.
 //   compile_commands.json         For clangd.
-#define NOB_IMPLEMENTATION
-#include "nob.h"
-
 #define SELF "c/nob.c"
 #define SRC_DIR "c/src"
 #define BUILD_DIR "build"
+
+// nob.h's own MSVC rebuild command has no /Fo, so cl.exe drops nob.obj into the current
+// directory, the repository root. Put it in BUILD_DIR instead. The trailing slash makes
+// /Fo a directory, so the object is named after the source: build/nob.obj.
+#if defined(_MSC_VER) && !defined(__clang__)
+#  define NOB_REBUILD_URSELF(binary_path, source_path)               \
+    "cl.exe", "/nologo", nob_temp_sprintf("/Fe:%s", (binary_path)), \
+      nob_temp_sprintf("/Fo:%s/", BUILD_DIR), source_path
+#endif
+
+#define NOB_IMPLEMENTATION
+#include "nob.h"
+
 #define OBJ_DIR BUILD_DIR "/c"
 #define JOBS 8
+
+// Clang targeting Windows also defines _MSC_VER, but nob.h rebuilds itself with clang
+// then, so only real MSVC counts.
+#if defined(_MSC_VER) && !defined(__clang__)
+#  define USE_MSVC 1
+#  define OBJ_EXT ".obj"
+#else
+#  define USE_MSVC 0
+#  define OBJ_EXT ".o"
+#endif
+
+// Without the suffix nob_needs_rebuild() would look for a file that never exists, and
+// relink every run.
+#ifdef _WIN32
+#  define EXE_EXT ".exe"
+#else
+#  define EXE_EXT ""
+#endif
 
 typedef struct
 {
@@ -71,8 +106,14 @@ typedef struct
 static bool collect_sources(Nob_Walk_Entry entry)
 {
   Walk *walk = entry.data;
-  // entry.path is SRC_DIR or starts with "SRC_DIR/".
-  const char *rel = entry.path + strlen(SRC_DIR);
+  // nob_walk_dir() joins paths with '\' on Windows. Switch to '/' so the checks below and
+  // every command see one kind of path; Windows tools accept both.
+  char *src = nob_temp_strdup(entry.path);
+  for (char *p = src; *p; ++p)
+    if (*p == '\\')
+      *p = '/';
+  // src is SRC_DIR or starts with "SRC_DIR/".
+  const char *rel = src + strlen(SRC_DIR);
   if (*rel == '/')
     ++rel;
   if (entry.type == NOB_FILE_DIRECTORY) {
@@ -83,8 +124,7 @@ static bool collect_sources(Nob_Walk_Entry entry)
     // nob_get_file_type() reports a file it can't stat as an invalid type.
     return entry.type == NOB_FILE_SYMLINK || entry.type == NOB_FILE_OTHER;
   }
-  Nob_String_View path = nob_sv_from_cstr(entry.path);
-  const char     *src  = nob_temp_strdup(entry.path);
+  Nob_String_View path = nob_sv_from_cstr(src);
   if (nob_sv_end_with(path, ".h")) {
     nob_da_append(walk->headers, src);
   }
@@ -102,16 +142,48 @@ static bool collect_sources(Nob_Walk_Entry entry)
 static const char *obj_path(const char *src)
 {
   const char *rel = src + strlen(SRC_DIR "/");
-  return nob_temp_sprintf("%s/%.*s.o", OBJ_DIR, (int)(strlen(rel) - 2), rel);
+  return nob_temp_sprintf("%s/%.*s" OBJ_EXT, OBJ_DIR, (int)(strlen(rel) - 2), rel);
 }
 
 // The one place a compile command is put together. Both the build and
 // compile_commands.json use it, so they cannot disagree.
 static void compile_cmd(Nob_Cmd *cmd, const char *src)
 {
+#if USE_MSVC
+  // /O2                       MSVC has no -O3; /O2 is its highest level.
+  // /GL                       Whole program optimization, the -flto counterpart. Needs
+  //                           /LTCG on the link line.
+  // /W4                       Closest to -Wall -Wextra. MSVC's /Wall is far noisier.
+  // /D_CRT_SECURE_NO_WARNINGS Silences the "use fopen_s instead" deprecation warnings
+  //                           for standard C functions.
+  // /wd4127 /wd4130           Off: "conditional expression is constant" and "logical
+  //                           operation on address of string constant". They fire on
+  //                           do { } while (0) and assert(x && "message"), which GCC and
+  //                           Clang accept silently, and bury every other warning.
+  // /utf-8                    Read the sources as UTF-8 and keep string literals UTF-8.
+  //                           Without it, a source file with no BOM is read in the
+  //                           system's ANSI code page, which can mangle "µs".
+  // /std:c11 also turns on the conforming preprocessor.
+  nob_cmd_append(cmd,
+                 "cl.exe",
+                 "/nologo",
+                 "/utf-8",
+                 "/std:c11",
+                 "/W4",
+                 "/wd4127",
+                 "/wd4130",
+                 "/O2",
+                 "/GL",
+                 "/DNDEBUG",
+                 "/D_CRT_SECURE_NO_WARNINGS",
+                 "/I",
+                 SRC_DIR);
+  nob_cmd_append(cmd, "/c", src, nob_temp_sprintf("/Fo:%s", obj_path(src)));
+#else
   nob_cmd_append(
     cmd, "cc", "-std=c11", "-Wall", "-Wextra", "-O3", "-flto", "-DNDEBUG", "-I", SRC_DIR);
   nob_cmd_append(cmd, "-c", src, "-o", obj_path(src));
+#endif
 }
 
 static void json_string(Nob_String_Builder *sb, const char *s)
@@ -215,6 +287,15 @@ static bool build(Target const *t, Paths const *headers)
   if (relink < 0)
     return false;
   if (relink) {
+#if USE_MSVC
+    // Linking through cl.exe rather than link.exe, so the linker next to cl.exe is used
+    // and not some other `link` on PATH (Git Bash has one). /LTCG finishes the /GL code
+    // generation; the math functions are in the C runtime, so there is no -lm.
+    nob_cmd_append(
+      &cmd, "cl.exe", "/nologo", nob_temp_sprintf("/Fe:%s", t->binary));
+    nob_da_append_many(&cmd, objs.items, objs.count);
+    nob_cmd_append(&cmd, "/link", "/LTCG");
+#else
     // See the top of this file for -flto and -Wno-stringop-overflow.
     nob_cmd_append(&cmd,
                    "cc",
@@ -225,6 +306,7 @@ static bool build(Target const *t, Paths const *headers)
                    t->binary);
     nob_da_append_many(&cmd, objs.items, objs.count);
     nob_cmd_append(&cmd, "-lm");
+#endif
     if (!nob_cmd_run(&cmd))
       return false;
   }
@@ -239,8 +321,8 @@ int main(int argc, char **argv)
   Nob_Cmd self = {0};
   nob_cmd_append(&self, NOB_REBUILD_URSELF(argv[0], SELF));
 
-  Target aoc   = {.name = "solutions", .binary = BUILD_DIR "/release/aoc_c"};
-  Target tests = {.name = "unit tests", .binary = BUILD_DIR "/release/_run_tests"};
+  Target aoc   = {.name = "solutions", .binary = BUILD_DIR "/release/aoc_c" EXE_EXT};
+  Target tests = {.name = "unit tests", .binary = BUILD_DIR "/release/_run_tests" EXE_EXT};
   if (!nob_mkdir_if_not_exists(BUILD_DIR) || !nob_mkdir_if_not_exists(OBJ_DIR) ||
       !nob_mkdir_if_not_exists(BUILD_DIR "/release"))
     return 1;

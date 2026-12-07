@@ -95,7 +95,7 @@ What is the sum of every number reachable in any number of button presses?
 #include <string.h>
 #include <util.h>
 
-static inline char const *read_input_once()
+static inline char const *read_input_once(void)
 {
   static char const *INPUT = NULL;
   if (INPUT == NULL) {
@@ -173,7 +173,7 @@ static inline uint32_t press_button(uint32_t value, Button btn)
   }
 }
 
-static void t_edge_cases()
+static void t_edge_cases(void)
 {
   static struct
   {
@@ -181,22 +181,18 @@ static void t_edge_cases()
     uint32_t initial;
     uint32_t final;
   } cases[] = {
-    {.button = (Button) {.tag = APPEND, .value = 3}, .initial = 0, .final = 3},
-    {.button = (Button) {.tag = APPEND, .value = 3}, .initial = 3, .final = 33},
-    {.button = (Button) {.tag = MUL, .value = 11}, .initial = 0, .final = 0},
-    {.button = (Button) {.tag = MUL, .value = 11}, .initial = 123, .final = 1353},
-    {.button = (Button) {.tag = DIV, .value = 7}, .initial = 118, .final = 16},
-    {.button = (Button) {.tag = DIV, .value = 7}, .initial = 16, .final = 2},
-    {.button  = (Button) {.tag = REPLACE, .first = 1, .second = 8},
-     .initial = 101,
-     .final   = 808},
-    {.button  = (Button) {.tag = REPLACE, .first = 0, .second = 8},
-     .initial = 0,
-     .final   = 8},
-    {.button = (Button) {.tag = OCT}, .initial = 123, .final = 173},
-    {.button = (Button) {.tag = OCT}, .initial = 173, .final = 255},
-    {.button = (Button) {.tag = BKSP}, .initial = 26, .final = 2},
-    {.button = (Button) {.tag = BKSP}, .initial = 2, .final = 0},
+    {.button = {.tag = APPEND, .value = 3}, .initial = 0, .final = 3},
+    {.button = {.tag = APPEND, .value = 3}, .initial = 3, .final = 33},
+    {.button = {.tag = MUL, .value = 11}, .initial = 0, .final = 0},
+    {.button = {.tag = MUL, .value = 11}, .initial = 123, .final = 1353},
+    {.button = {.tag = DIV, .value = 7}, .initial = 118, .final = 16},
+    {.button = {.tag = DIV, .value = 7}, .initial = 16, .final = 2},
+    {.button = {.tag = REPLACE, .first = 1, .second = 8}, .initial = 101, .final = 808},
+    {.button = {.tag = REPLACE, .first = 0, .second = 8}, .initial = 0, .final = 8},
+    {.button = {.tag = OCT}, .initial = 123, .final = 173},
+    {.button = {.tag = OCT}, .initial = 173, .final = 255},
+    {.button = {.tag = BKSP}, .initial = 26, .final = 2},
+    {.button = {.tag = BKSP}, .initial = 2, .final = 0},
   };
   static size_t n_cases = sizeof(cases) / sizeof(cases[0]);
   for (size_t i = 0; i < n_cases; ++i) {
@@ -314,7 +310,7 @@ static void solve(char const *input_str, uint32_t *result_1, uint32_t *result_2)
   arr_free(buttons);
 }
 
-static void t_part_1_and_2()
+static void t_part_1_and_2(void)
 {
   uint32_t result_1 = 0, result_2 = 0;
   solve("[9] [*9] [/2] [1->9] [oct] [bksp]", &result_1, &result_2);
@@ -327,7 +323,7 @@ static void t_part_1_and_2()
   REQUIRE(39567867 == result_2);
 }
 
-static void b_part_1_and_2()
+static void b_part_1_and_2(void)
 {
   char const *input = read_input_once();
   REQUIRE(input != NULL);

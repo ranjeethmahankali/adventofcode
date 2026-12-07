@@ -167,7 +167,7 @@ Analyze your map again. Allowing for rotated squares, how many squares does the 
 #include <string.h>
 #include <util.h>
 
-static inline char const *read_input_once()
+static inline char const *read_input_once(void)
 {
   static char const *INPUT = NULL;
   if (INPUT == NULL) {
@@ -286,7 +286,7 @@ static uint32_t part_2(char const *input_str)
   return square_count;
 }
 
-static void t_part_1()
+static void t_part_1(void)
 {
   REQUIRE(1 == part_1("#...#\n"
                       ".....\n"
@@ -344,7 +344,7 @@ static void t_part_1()
   REQUIRE(part_1(input) == 340);
 }
 
-static void t_part_2()
+static void t_part_2(void)
 {
   REQUIRE(1 == part_2("#...#\n"
                       ".....\n"
@@ -399,7 +399,7 @@ static void t_part_2()
   REQUIRE(part_2(input) == 1353);
 }
 
-static void b_part_1()
+static void b_part_1(void)
 {
   char const *input = read_input_once();
   REQUIRE(input != NULL);
@@ -407,7 +407,7 @@ static void b_part_1()
   black_box(&answer);
 }
 
-static void b_part_2()
+static void b_part_2(void)
 {
   char const *input = read_input_once();
   REQUIRE(input != NULL);

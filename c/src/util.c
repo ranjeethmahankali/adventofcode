@@ -1087,7 +1087,7 @@ char const *read_file_as_string(char const *path)
 #ifndef _WIN32
   count = ftell(f);
 #else
-  m = _telli64(_fileno(f));
+  count = _ftelli64(f);
 #endif
   if (count < 0) {
     goto defer;
