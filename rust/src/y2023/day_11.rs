@@ -38,13 +38,13 @@ In the above example, three columns and two rows contain no galaxies:
  .......#..
  #.........
 >..........<
- ......#...
- .#........
- .........#
+> ......#...
+> .#........
+> .........#
 >..........<
- .......#..
- #...#.....
-   ^  ^  ^
+> .......#..
+> #...#.....
+> ^  ^  ^
 
 These rows and columns need to be twice as big; the result of cosmic expansion therefore looks like this:
 
@@ -207,7 +207,7 @@ fn t_part_1() {
 fn t_part_2() {
     assert_eq!(part_2(EXAMPLE, 10), 1030);
     assert_eq!(part_2(EXAMPLE, 100), 8410);
-    assert_eq!(part_2(INPUT, 1000_000), 840988812853);
+    assert_eq!(part_2(INPUT, 1_000_000), 840988812853);
 }
 
 fn b_part_1() {
@@ -215,7 +215,7 @@ fn b_part_1() {
 }
 
 fn b_part_2() {
-    std::hint::black_box(part_2(std::hint::black_box(INPUT), 1000_000));
+    std::hint::black_box(part_2(std::hint::black_box(INPUT), 1_000_000));
 }
 
 const EXAMPLE: &str = "

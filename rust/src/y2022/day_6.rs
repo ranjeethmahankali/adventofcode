@@ -121,7 +121,7 @@ fn part_2(input: &str) -> usize {
                 elements to be in the range start..end. We record
                 this fact by setting the flags to false.
                  */
-                let start = if i < 13 { 0 } else { i - 13 };
+                let start = i.saturating_sub(13);
                 let end = prev + 1;
                 flags[start..end].fill(false);
             }
@@ -129,9 +129,7 @@ fn part_2(input: &str) -> usize {
     }
     flags
         .iter()
-        .enumerate()
-        .filter(|&(_, &f)| f)
-        .next()
+        .enumerate().find(|&(_, &f)| f)
         .unwrap()
         .0
         + 14

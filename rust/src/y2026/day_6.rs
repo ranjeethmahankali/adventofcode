@@ -98,7 +98,7 @@ pub const BENCHES: &[Case] = cases![b_part_1_and_2];
 fn sweep_coord(
     links: &[Link],
     positions: &mut [[i32; 2]],
-    visited: &mut Vec<bool>,
+    visited: &mut [bool],
     corner: usize,
     queue: &mut VecDeque<(usize, i32)>,
     coord: usize,
@@ -144,7 +144,7 @@ struct Link {
 fn link_lights(links: &mut Vec<Link>, left: usize, right: usize) {
     let n = 1 + left.max(right);
     if n > links.len() {
-        links.resize_with(n, || Link::default());
+        links.resize_with(n, Link::default);
     }
     let nleft = links[left].count;
     let nright = links[right].count;
@@ -173,7 +173,7 @@ fn solve(input: &str, placements: [(usize, i32, i32); 3], query: usize) -> (usiz
             }
             loop {
                 let mut right = 0usize;
-                'parse_right: while let Some(c) = bytes.next() {
+                'parse_right: for c in bytes.by_ref() {
                     match c {
                         b',' => {
                             link_lights(&mut links, left, right);

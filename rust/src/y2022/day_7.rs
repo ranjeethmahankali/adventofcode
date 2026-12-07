@@ -185,7 +185,7 @@ fn get_size_map(input: &str) -> HashMap<String, usize> {
                     }
                 }
             }
-        } else if let None = line.strip_prefix("dir ") {
+        } else if line.strip_prefix("dir ").is_none() {
             let (sizestr, _fname) = line.split_once(' ').unwrap();
             let size: usize = sizestr.parse().unwrap();
             for i in 0..stack.len() {
@@ -196,26 +196,21 @@ fn get_size_map(input: &str) -> HashMap<String, usize> {
             }
         }
     }
-    return sizemap;
+    sizemap
 }
 
 fn part_1(input: &str) -> usize {
     get_size_map(input)
-        .iter()
-        .map(|(_d, size)| *size)
+        .values()
+        .copied()
         .filter(|s| *s <= 100000)
         .sum()
 }
 
 fn part_2(input: &str) -> usize {
     let sizemap = get_size_map(input);
-    let todelete = 30000000 - (70000000 - sizemap.get("/".into()).unwrap());
-    sizemap
-        .values()
-        .filter(|&&s| s >= todelete)
-        .min()
-        .unwrap()
-        .clone()
+    let todelete = 30000000 - (70000000 - sizemap.get("/").unwrap());
+    *sizemap.values().filter(|&&s| s >= todelete).min().unwrap()
 }
 
 fn t_part_1() {

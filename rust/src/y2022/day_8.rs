@@ -26,13 +26,13 @@ All of the trees around the edge of the grid are visible - since they are alread
 block the view. In this example, that only leaves the interior nine trees to consider:
 
 * The top-left 5 is visible from the left and top. (It isn't visible from the right or bottom since other trees of
- height 5 are in the way.)
+  height 5 are in the way.)
 * The top-middle 5 is visible from the top and right.
 * The top-right 1 is not visible from any direction; for it to be visible, there would need to only be trees of
- height 0 between it and an edge.
+  height 0 between it and an edge.
 * The left-middle 5 is visible, but only from the right.
 * The center 3 is not visible from any direction; for it to be visible, there would need to be only trees of at most
- height 2 between it and an edge.
+  height 2 between it and an edge.
 * The right-middle 3 is visible from the right.
 * In the bottom row, the middle 5 is visible, but the 3 and 4 are not.
 
@@ -65,7 +65,7 @@ In the example above, consider the middle 5 in the second row:
 * Looking left, its view is blocked immediately; it can see only 1 tree (of height 5, right next to it).
 * Looking right, its view is not blocked; it can see 2 trees.
 * Looking down, its view is blocked eventually; it can see 2 trees (one of height 3, then the tree of height 5 that
- blocks its view).
+  blocks its view).
 
 A tree's scenic score is found by multiplying together its viewing distance in each of the four directions. For this
 tree, this is 4 (found by multiplying 1 * 1 * 2 * 2).
@@ -162,36 +162,31 @@ fn part_1(input: &str) -> usize {
     let grid = Grid::from(
         input
             .lines()
-            .map(|line| line.chars().map(|c| c.to_digit(10).unwrap() as i8))
-            .flatten(),
+            .flat_map(|line| line.chars().map(|c| c.to_digit(10).unwrap() as i8)),
         input.find('\n').unwrap(),
     );
     let (rows, cols) = grid.dims();
     let mut visible = Grid::<bool>::new(rows, cols, false);
     march(
-        (0..rows).map(|r| (0..cols).map(move |c| (r, c))).flatten(),
+        (0..rows).flat_map(|r| (0..cols).map(move |c| (r, c))),
         &grid,
         &mut visible,
         true,
     );
     march(
-        (0..rows)
-            .map(|r| (0..cols).rev().map(move |c| (r, c)))
-            .flatten(),
+        (0..rows).flat_map(|r| (0..cols).rev().map(move |c| (r, c))),
         &grid,
         &mut visible,
         true,
     );
     march(
-        (0..cols).map(|c| (0..rows).map(move |r| (r, c))).flatten(),
+        (0..cols).flat_map(|c| (0..rows).map(move |r| (r, c))),
         &grid,
         &mut visible,
         false,
     );
     march(
-        (0..cols)
-            .map(|c| (0..rows).rev().map(move |r| (r, c)))
-            .flatten(),
+        (0..cols).flat_map(|c| (0..rows).rev().map(move |r| (r, c))),
         &grid,
         &mut visible,
         false,
@@ -204,16 +199,14 @@ fn part_2(input: &str) -> usize {
     let grid = Grid::from(
         input
             .lines()
-            .map(|line| line.chars().map(|c| c.to_digit(10).unwrap() as i8))
-            .flatten(),
+            .flat_map(|line| line.chars().map(|c| c.to_digit(10).unwrap() as i8)),
         input.find('\n').unwrap(),
     );
     let (rows, cols) = grid.dims();
     let rows = rows as i32;
     let cols = cols as i32;
     (0..rows)
-        .map(|r| (0..cols).map(move |c| (r, c)))
-        .flatten()
+        .flat_map(|r| (0..cols).map(move |c| (r, c)))
         .map(|(r, c)| {
             const STEPS: [(i32, i32); 4] = [(1, 0), (-1, 0), (0, 1), (0, -1)];
             let htree = grid.get(r as usize, c as usize).unwrap();

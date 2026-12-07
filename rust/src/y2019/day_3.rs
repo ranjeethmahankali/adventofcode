@@ -42,9 +42,9 @@ These wires cross at two locations (marked X), but the lower-left one is closer 
 Here are a few more examples:
 
 * R75,D30,R83,U83,L12,D49,R71,U7,L72
- U62,R66,U55,R34,D71,R55,D58,R83 = distance 159
+  U62,R66,U55,R34,D71,R55,D58,R83 = distance 159
 * R98,U47,R26,D63,R33,U87,L62,D20,R33,U53,R51
- U98,R91,D20,R16,D67,R40,U7,R15,U6,R7 = distance 135
+  U98,R91,D20,R16,D67,R40,U7,R15,U6,R7 = distance 135
 
 What is the Manhattan distance from the central port to the closest intersection?
 
@@ -79,9 +79,9 @@ steps.
 Here are the best steps for the extra examples from above:
 
 * R75,D30,R83,U83,L12,D49,R71,U7,L72
- U62,R66,U55,R34,D71,R55,D58,R83 = 610 steps
+  U62,R66,U55,R34,D71,R55,D58,R83 = 610 steps
 * R98,U47,R26,D63,R33,U87,L62,D20,R33,U53,R51
- U98,R91,D20,R16,D67,R40,U7,R15,U6,R7 = 410 steps
+  U98,R91,D20,R16,D67,R40,U7,R15,U6,R7 = 410 steps
 
 What is the fewest combined steps the wires must take to reach an intersection?
 
@@ -148,7 +148,7 @@ fn segments(input: &str) -> impl Iterator<Item = Segment> {
             step_offset: offset,
         };
         curpos = seg.end();
-        offset += len.abs() as usize;
+        offset += len.unsigned_abs() as usize;
         seg
     })
 }
@@ -162,8 +162,8 @@ fn intersect(a: &Segment, b: &Segment) -> Option<(i32, i32, usize, usize)> {
                 Some((
                     bx,
                     ay,
-                    (bx - a.start.0).abs() as usize,
-                    (ay - b.start.1).abs() as usize,
+                    (bx - a.start.0).unsigned_abs() as usize,
+                    (ay - b.start.1).unsigned_abs() as usize,
                 ))
             } else {
                 None
@@ -176,8 +176,8 @@ fn intersect(a: &Segment, b: &Segment) -> Option<(i32, i32, usize, usize)> {
                 Some((
                     ax,
                     by,
-                    (by - a.start.1).abs() as usize,
-                    (ax - b.start.0).abs() as usize,
+                    (by - a.start.1).unsigned_abs() as usize,
+                    (ax - b.start.0).unsigned_abs() as usize,
                 ))
             } else {
                 None
@@ -200,7 +200,7 @@ fn part_1_and_2(input: &str) -> (usize, usize) {
                     continue;
                 }
                 // Part 1's score.
-                let l_direct = x.abs() as usize + y.abs() as usize;
+                let l_direct = x.unsigned_abs() as usize + y.unsigned_abs() as usize;
                 if l_direct < min_part_1 {
                     min_part_1 = l_direct;
                 }

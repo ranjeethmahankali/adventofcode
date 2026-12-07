@@ -131,9 +131,9 @@ fn solve(input: &str, part_1_conn: usize) -> (usize, usize) {
                 .skip(i + 1)
                 .map(move |(j, (jx, jy, jz))| {
                     (
-                        ((jx - ix).abs() as usize).pow(2)
-                            + ((jy - iy).abs() as usize).pow(2)
-                            + ((jz - iz).abs() as usize).pow(2),
+                        (jx - ix).unsigned_abs().pow(2)
+                            + (jy - iy).unsigned_abs().pow(2)
+                            + (jz - iz).unsigned_abs().pow(2),
                         i,
                         j,
                     )

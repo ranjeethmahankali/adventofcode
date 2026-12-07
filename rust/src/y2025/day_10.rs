@@ -21,7 +21,7 @@ fn solve(input: &str) -> usize {
                 .split_ascii_whitespace()
                 .take_while(|w| w.starts_with('('))
                 .map(|nums| {
-                    nums.trim_matches(&['(', ')'])
+                    nums.trim_matches(['(', ')'])
                         .split(',')
                         .fold(0u16, |acc, n| {
                             let n = n.parse::<usize>().expect("Cannot parse usize from str");

@@ -104,7 +104,7 @@ fn solve(input: &str) -> (u32, u32) {
         counts.next().unwrap(),
     ];
     high.sort_by_key(|(_, n)| *n);
-    let mut low = high.clone();
+    let mut low = high;
     low.reverse();
     for (id, count) in counts {
         if count > high[0].1 {

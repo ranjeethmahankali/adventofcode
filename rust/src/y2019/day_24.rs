@@ -27,7 +27,7 @@ fn part_1(input: &str) -> u32 {
             out[i] = {
                 let nbs = [
                     (i.wrapping_sub(5), i / 5 > 0),
-                    (i.wrapping_sub(1), i % 5 > 0),
+                    (i.wrapping_sub(1), !i.is_multiple_of(5)),
                     (i.wrapping_add(1), i % 5 < 4),
                     (i.wrapping_add(5), i / 5 < 4),
                 ];
@@ -99,7 +99,7 @@ fn part_2(input: &str, iters: usize) -> usize {
                 } else {
                     let nbs = [
                         (i.wrapping_sub(5), i / 5 > 0),
-                        (i.wrapping_sub(1), i % 5 > 0),
+                        (i.wrapping_sub(1), !i.is_multiple_of(5)),
                         (i.wrapping_add(1), i % 5 < 4),
                         (i.wrapping_add(5), i / 5 < 4),
                     ];
@@ -122,14 +122,14 @@ fn part_2(input: &str, iters: usize) -> usize {
                     _ => 0u32,
                 };
                 let right = match i {
-                    0 => 0b_10_00100_00000_u32,   // top left corner.
-                    4 => 0b_1000_00100_00000_u32, // top right.
-                    20 => 0b_100_00010_u32 << 10, // bottom left.
-                    24 => 0b_100_01000_u32 << 10, // bottom right.
-                    1 | 2 | 3 => 1u32 << 7,       // top.
-                    5 | 10 | 15 => 1u32 << 11,    // left.
-                    9 | 14 | 19 => 1u32 << 13,    // right.
-                    21 | 22 | 23 => 1u32 << 17,   // bottom.
+                    0 => 0b_00010_00100_00000_u32,  // top left corner.
+                    4 => 0b_01000_00100_00000_u32,  // top right.
+                    20 => 0b_00100_00010_u32 << 10, // bottom left.
+                    24 => 0b_00100_01000_u32 << 10, // bottom right.
+                    1..=3 => 1u32 << 7,             // top.
+                    5 | 10 | 15 => 1u32 << 11,      // left.
+                    9 | 14 | 19 => 1u32 << 13,      // right.
+                    21..=23 => 1u32 << 17,          // bottom.
                     _ => 0u32,
                 };
                 (left, middle & !(1 << 12), right)

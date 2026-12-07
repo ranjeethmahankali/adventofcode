@@ -248,18 +248,14 @@ fn parse_input(input: &str) -> (usize, Vec<Module>) {
             .split_once(" -> ")
             .unwrap();
         let mi = indexmap[name];
-        outputs.extend(
-            dststr
-                .split(", ")
-                .filter_map(|dst| match indexmap.get(dst) {
-                    Some(mi) => Some(*mi),
-                    None => {
-                        modules.push(Output);
-                        indexmap.insert(dst, modules.len() - 1);
-                        Some(modules.len() - 1)
-                    }
-                }),
-        );
+        outputs.extend(dststr.split(", ").map(|dst| match indexmap.get(dst) {
+            Some(mi) => *mi,
+            None => {
+                modules.push(Output);
+                indexmap.insert(dst, modules.len() - 1);
+                modules.len() - 1
+            }
+        }));
         for &di in &outputs {
             if let Conjunction { inputs, .. } = &mut modules[di] {
                 match inputs.iter_mut().find(|(i, _p)| i == &mi) {

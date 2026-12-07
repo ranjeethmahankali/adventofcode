@@ -146,12 +146,12 @@ pub const TESTS: &[Case] = cases![t_part_1, t_part_2];
 pub const BENCHES: &[Case] = cases![b_part_1, b_part_2];
 
 fn part_1(input: &str) -> i64 {
-    fn predict(vals: &Vec<i64>) -> i64 {
+    fn predict(vals: &[i64]) -> i64 {
         let last = vals.last().unwrap();
         if vals.iter().all(|v| v == last) {
             *last
         } else {
-            *last + predict(&vals.windows(2).map(|w| w[1] - w[0]).collect())
+            *last + predict(&vals.windows(2).map(|w| w[1] - w[0]).collect::<Vec<_>>())
         }
     }
     input
@@ -162,19 +162,19 @@ fn part_1(input: &str) -> i64 {
                 &line
                     .split_whitespace()
                     .map(|nstr| nstr.parse::<i64>().unwrap())
-                    .collect(),
+                    .collect::<Vec<_>>(),
             )
         })
         .sum()
 }
 
 fn part_2(input: &str) -> i64 {
-    fn predict(vals: &Vec<i64>) -> i64 {
+    fn predict(vals: &[i64]) -> i64 {
         let first = vals.first().unwrap();
         if vals.iter().all(|v| v == first) {
             *first
         } else {
-            *first - predict(&vals.windows(2).map(|w| w[1] - w[0]).collect())
+            *first - predict(&vals.windows(2).map(|w| w[1] - w[0]).collect::<Vec<_>>())
         }
     }
     input
@@ -185,7 +185,7 @@ fn part_2(input: &str) -> i64 {
                 &line
                     .split_whitespace()
                     .map(|nstr| nstr.parse::<i64>().unwrap())
-                    .collect(),
+                    .collect::<Vec<_>>(),
             )
         })
         .sum()

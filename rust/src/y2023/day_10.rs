@@ -27,7 +27,7 @@ The pipes are arranged in a two-dimensional grid of tiles:
 * F is a 90-degree bend connecting south and east.
 * . is ground; there is no pipe in this tile.
 * S is the starting position of the animal; there is a pipe on this tile, but your sketch doesn't show what shape
- the pipe has.
+  the pipe has.
 
 Based on the acoustics of the animal's scurrying, you're confident the pipe that contains the animal is one large,
 continuous loop.
@@ -309,7 +309,9 @@ fn relativepos(pos: usize, nb: usize, cols: usize, nbflags: &mut (bool, bool, bo
     }
 }
 
-fn find_loop(input: &str) -> (usize, Vec<Option<usize>>, Vec<bool>, usize, usize, Vec<u8>) {
+type Loop = (usize, Vec<Option<usize>>, Vec<bool>, usize, usize, Vec<u8>);
+
+fn find_loop(input: &str) -> Loop {
     let input = input.trim();
     let cols = input.find('\n').unwrap();
     let input = input
@@ -412,11 +414,7 @@ fn part_2(input: &str) -> usize {
         .into_iter()
         .map(|row| {
             row.fold((0usize, 0usize), |(hits, area), (&pipe, &flag)| {
-                let hits = if flag
-                    && match pipe {
-                        b'|' | b'J' | b'L' => true,
-                        _ => false,
-                    } {
+                let hits = if flag && matches!(pipe, b'|' | b'J' | b'L') {
                     hits + 1
                 } else {
                     hits

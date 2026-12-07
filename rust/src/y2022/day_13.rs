@@ -42,15 +42,15 @@ comma-separated values (either integers or other lists). Each packet is always a
 When comparing two values, the first value is called left and the second value is called right. Then:
 
 * If both values are integers, the lower integer should come first. If the left integer is lower than the right
- integer, the inputs are in the right order. If the left integer is higher than the right integer, the inputs are not
- in the right order. Otherwise, the inputs are the same integer; continue checking the next part of the input.
+  integer, the inputs are in the right order. If the left integer is higher than the right integer, the inputs are not
+  in the right order. Otherwise, the inputs are the same integer; continue checking the next part of the input.
 * If both values are lists, compare the first value of each list, then the second value, and so on. If the left list
- runs out of items first, the inputs are in the right order. If the right list runs out of items first, the inputs are
- not in the right order. If the lists are the same length and no comparison makes a decision about the order,
- continue checking the next part of the input.
+  runs out of items first, the inputs are in the right order. If the right list runs out of items first, the inputs are
+  not in the right order. If the lists are the same length and no comparison makes a decision about the order,
+  continue checking the next part of the input.
 * If exactly one value is an integer, convert the integer to a list which contains that integer as its only value,
- then retry the comparison. For example, if comparing [0,0,0] and 2, convert the right value to [2] (a list
- containing 2); the result is then found by instead comparing [0,0,0] and [2].
+  then retry the comparison. For example, if comparing [0,0,0] and 2, convert the right value to [2] (a list
+  containing 2); the result is then found by instead comparing [0,0,0] and [2].
 
 Using these rules, you can determine which of the pairs in the example are in the right order:
 
@@ -190,14 +190,14 @@ enum Token {
 
 impl PartialOrd for Packet {
     fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
-        return Some(self.cmp(other));
+        Some(self.cmp(other))
     }
 }
 
 impl Ord for Packet {
     fn cmp(&self, other: &Self) -> Ordering {
         match (self, other) {
-            (Packet::Value(l), Packet::Value(r)) => l.cmp(&r),
+            (Packet::Value(l), Packet::Value(r)) => l.cmp(r),
             (Packet::Value(_), Packet::List(r)) => {
                 if r.is_empty() {
                     Greater
@@ -221,7 +221,7 @@ impl Ord for Packet {
                     .zip_longest(r.iter())
                     .find_map(|pair| {
                         match match pair {
-                            Both(l, r) => l.cmp(&r),
+                            Both(l, r) => l.cmp(r),
                             Left(_) => Greater,
                             Right(_) => Less,
                         } {
@@ -285,9 +285,9 @@ fn part_1(input: &str) -> usize {
         .filter_map(|line| {
             let line = line.trim();
             if line.is_empty() {
-                return None;
+                None
             } else {
-                return Some(Packet::parse(line));
+                Some(Packet::parse(line))
             }
         })
         .fold(

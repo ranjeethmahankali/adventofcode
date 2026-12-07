@@ -186,7 +186,6 @@ fn part_1(input: &str) -> String {
         });
     for line in steps {
         let (num, mut src, mut dst) = line
-            .trim()
             .split_whitespace()
             .enumerate()
             .filter_map(|(i, w)| if i % 2 == 1 { Some(w) } else { None })
@@ -233,7 +232,6 @@ fn part_2(input: &str) -> String {
         });
     for line in steps {
         let (num, mut src, mut dst) = line
-            .trim()
             .split_whitespace()
             .enumerate()
             .filter_map(|(i, w)| if i % 2 == 1 { Some(w) } else { None })

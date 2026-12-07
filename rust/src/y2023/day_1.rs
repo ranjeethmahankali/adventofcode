@@ -77,10 +77,7 @@ fn part_1(input: &str) -> usize {
     let input = input.trim();
     let mut total = 0;
     for line in input.lines() {
-        let mut digits: String = line
-            .chars()
-            .filter_map(|c| if c.is_ascii_digit() { Some(c) } else { None })
-            .collect();
+        let mut digits: String = line.chars().filter(char::is_ascii_digit).collect();
         let mut numstr: String = String::new();
         numstr.push(digits.chars().next().unwrap());
         numstr.push(digits.pop().unwrap());

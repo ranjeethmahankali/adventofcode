@@ -159,7 +159,7 @@ fn part_1(input: &str) -> usize {
         let rows = input.trim().lines().count();
         let mut lines = input.trim().lines();
         let first_line = lines.next().expect("Cannot read first line");
-        let cols = first_line.as_bytes().len();
+        let cols = first_line.len();
         let mut flags = first_line.bytes().map(|c| c == b'#').collect::<Vec<_>>();
         flags.extend(lines.flat_map(|line| line.bytes().map(|c| c == b'#')));
         (flags.into_boxed_slice(), rows, cols)

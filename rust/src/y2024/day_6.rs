@@ -115,10 +115,7 @@ fn propagate_backwards(
             Left => (pos + cols, pos + 1),
             Right => (pos - cols, pos - 1),
         };
-        maybe_obstacle[obpos] = match grid[obpos] {
-            Empty => true,
-            _ => false,
-        };
+        maybe_obstacle[obpos] = matches!(grid[obpos], Empty);
         pos = next;
     }
 }

@@ -33,16 +33,16 @@ what it encounters as it moves:
 
 * If the beam encounters empty space (.), it continues in the same direction.
 * If the beam encounters a mirror (/ or \), the beam is reflected 90 degrees depending on the angle of the
- mirror. For instance, a rightward-moving beam that encounters a / mirror would continue upward in the
- mirror's column, while a rightward-moving beam that encounters a \ mirror would continue downward from the
- mirror's column.
+  mirror. For instance, a rightward-moving beam that encounters a / mirror would continue upward in the
+  mirror's column, while a rightward-moving beam that encounters a \ mirror would continue downward from the
+  mirror's column.
 * If the beam encounters the pointy end of a splitter (| or -), the beam passes through the splitter as if the
- splitter were empty space. For instance, a rightward-moving beam that encounters a - splitter would continue
- in the same direction.
+  splitter were empty space. For instance, a rightward-moving beam that encounters a - splitter would continue
+  in the same direction.
 * If the beam encounters the flat side of a splitter (| or -), the beam is split into two beams going in each of the
- two directions the splitter's pointy ends are pointing. For instance, a rightward-moving beam that encounters
- a | splitter would split into two beams: one that continues upward from the splitter's column and one that
- continues downward from the splitter's column.
+  two directions the splitter's pointy ends are pointing. For instance, a rightward-moving beam that encounters
+  a | splitter would split into two beams: one that continues upward from the splitter's column and one that
+  continues downward from the splitter's column.
 
 Beams do not interact with other beams; a tile can have many beams passing through it at the same time. A tile
 is energized if that tile has at least one beam pass through it, reflect in it, or split in it.
@@ -50,15 +50,15 @@ is energized if that tile has at least one beam pass through it, reflect in it, 
 In the above example, here is how the beam of light bounces around the contraption:
 
 >|<<<\....
-|v-.\^....
-.v...|->>>
-.v...v^.|.
-.v...v^...
-.v...v^..\
-.v../2\\..
-<->-/vv|..
-.|<<<2-|.\
-.v//.|.v..
+> |v-.\^....
+> .v...|->>>
+> .v...v^.|.
+> .v...v^...
+> .v...v^..\
+> .v../2\\..
+> <->-/vv|..
+> .|<<<2-|.\
+> .v//.|.v..
 
 Beams are only shown on empty tiles; arrows indicate the direction of the beams. If a tile contains beams
 moving in multiple directions, the number of distinct directions is shown instead. Here is the same diagram but
@@ -147,7 +147,7 @@ enum Tile {
 
 use {Direction::*, Tile::*};
 
-fn simulate_ray(tiles: &Vec<Tile>, rows: usize, cols: usize, pos: usize, dir: Direction) -> usize {
+fn simulate_ray(tiles: &[Tile], rows: usize, cols: usize, pos: usize, dir: Direction) -> usize {
     let mut visited = vec![[false; 4]; tiles.len()];
     let mut rays: Vec<(usize, Direction)> = vec![(pos, dir)];
     while let Some((pos, dir)) = rays.pop() {

@@ -149,7 +149,7 @@ fn solve(input: &str) -> (usize, usize) {
         })
         .count();
     let part_2 = ranges
-        .chunks_exact(2)
+        .as_chunks::<2>().0.iter()
         .map(|pair| pair[1] + 1 - pair[0])
         .sum();
     (part_1, part_2)

@@ -128,10 +128,10 @@ lens that needs to go into the relevant box; be sure to use the label maker to m
 in the beginning of the step so you can find it later. There are two possible situations:
 
 * If there is already a lens in the box with the same label, replace the old lens with the new lens: remove the old
- lens and put the new lens in its place, not moving any other lenses in the box.
+  lens and put the new lens in its place, not moving any other lenses in the box.
 * If there is not already a lens in the box with the same label, add the lens to the box immediately behind any
- lenses already in the box. Don't move any of the other lenses when you do this. If there aren't any lenses in
- the box, the new lens goes all the way to the front of the box.
+  lenses already in the box. Don't move any of the other lenses when you do this. If there aren't any lenses in
+  the box, the new lens goes all the way to the front of the box.
 
 Here is the contents of every box after each step in the example initialization sequence above:
 

@@ -105,7 +105,7 @@ use crate::Case;
 pub const TESTS: &[Case] = cases![t_part_1_and_2];
 pub const BENCHES: &[Case] = cases![b_part_1, b_part_2];
 
-fn run_prog(mut prog: Box<[usize]>, args: Option<(usize, usize)>) -> usize {
+fn run_prog(prog: &mut [usize], args: Option<(usize, usize)>) -> usize {
     // Make the specified adjustments.
     if let Some((a, b)) = args {
         prog[1] = a;
@@ -126,11 +126,11 @@ fn run_prog(mut prog: Box<[usize]>, args: Option<(usize, usize)>) -> usize {
 
 fn part_1(input: &str, adjust: Option<(usize, usize)>) -> usize {
     run_prog(
-        input
+        &mut input
             .trim()
             .split(',')
             .map(|nstr| nstr.trim().parse::<usize>().expect("Cannot parse integer"))
-            .collect(),
+            .collect::<Box<[usize]>>(),
         adjust,
     )
 }
@@ -143,7 +143,7 @@ fn part_2(input: &str) -> usize {
         .collect();
     for a in 0..=99 {
         for b in 0..=99 {
-            if 19690720 == run_prog(prog.clone(), Some((a, b))) {
+            if 19690720 == run_prog(&mut prog.clone(), Some((a, b))) {
                 return a * 100 + b;
             }
         }

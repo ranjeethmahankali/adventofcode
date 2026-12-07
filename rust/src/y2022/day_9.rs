@@ -742,7 +742,7 @@ fn simulate_rope<const N: usize>(input: &str) -> usize {
     );
     tailpos.sort();
     tailpos.dedup();
-    return tailpos.len();
+    tailpos.len()
 }
 
 fn part_1(input: &str) -> usize {

@@ -31,9 +31,9 @@ eventually you'll need to head toward the e at the bottom. From there, you can s
 
 v..v<<<<
 >v.vv<<^
-.>vv>E^^
-..v>>>^^
-..>>>>>^
+> .>vv>E^^
+> ..v>>>^^
+> ..>>>>>^
 
 In the above diagram, the symbols indicate whether the path exits each square moving up (^), down (v), left (<),
 or right (>). The location that should get the best signal is still E, and . marks unvisited squares.
@@ -92,10 +92,7 @@ fn parse_grid(input: &str) -> (Vec<u8>, usize, usize, usize, usize) {
     let input: String = input.lines().flat_map(|l| l.chars()).collect();
     let mut grid = input
         .chars()
-        .filter_map(|c| match LETTERS.find(c) {
-            Some(pos) => Some(pos as u8),
-            None => None,
-        })
+        .filter_map(|c| LETTERS.find(c).map(|pos| pos as u8))
         .collect_vec();
     let start = grid.iter().position(|h| *h == 0).unwrap();
     let end = grid.iter().position(|h| *h == 27).unwrap();
@@ -139,7 +136,7 @@ fn part_1(input: &str) -> usize {
             }),
         );
     }
-    return distances[end];
+    distances[end]
 }
 
 fn part_2(input: &str) -> usize {
@@ -180,7 +177,7 @@ fn part_2(input: &str) -> usize {
         .filter(|i| grid[*i] == 1)
         .min_by_key(|i| distances[*i])
         .unwrap();
-    return distances[newstart];
+    distances[newstart]
 }
 
 fn t_part_1() {

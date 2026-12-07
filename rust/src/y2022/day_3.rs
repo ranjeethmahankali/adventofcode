@@ -137,7 +137,7 @@ fn part_1(input: &str) -> usize {
                 .intersection(&HashSet::from_iter(r.chars()))
                 .next()
             {
-                Some(letter) => priorities.get(letter).unwrap().clone(),
+                Some(letter) => *priorities.get(letter).unwrap(),
                 None => 0usize,
             }
         })
@@ -156,14 +156,13 @@ fn part_2(input: &str) -> usize {
                 .iter()
                 .fold(HashSet::<char>::from_iter(LETTERS.chars()), |set, line| {
                     HashSet::<char>::from_iter(
-                        set.intersection(&HashSet::<char>::from_iter(line.chars()))
-                            .map(|c| *c),
+                        set.intersection(&HashSet::<char>::from_iter(line.chars())).copied(),
                     )
                 })
                 .iter()
                 .next()
             {
-                Some(badge) => priorities.get(badge).unwrap().clone(),
+                Some(badge) => *priorities.get(badge).unwrap(),
                 None => 0usize,
             }
         })

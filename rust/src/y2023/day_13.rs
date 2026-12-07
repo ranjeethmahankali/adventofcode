@@ -155,36 +155,34 @@ pub const BENCHES: &[Case] = cases![b_part_1, b_part_2];
 
 fn part_1(input: &str) -> usize {
     fn symmetry_rows(grid: &[&str]) -> usize {
-        match (1..grid.len()).find(|&i| {
-            let left = &grid[..i];
-            let right = &grid[i..];
-            let len = usize::min(left.len(), right.len());
-            let left = &left[(left.len() - len)..];
-            let right = &right[..len];
-            left.iter().zip(right.iter().rev()).all(|(l, r)| l == r)
-        }) {
-            Some(i) => i,
-            None => 0,
-        }
+        (1..grid.len())
+            .find(|&i| {
+                let left = &grid[..i];
+                let right = &grid[i..];
+                let len = usize::min(left.len(), right.len());
+                let left = &left[(left.len() - len)..];
+                let right = &right[..len];
+                left.iter().zip(right.iter().rev()).all(|(l, r)| l == r)
+            })
+            .unwrap_or(0)
     }
 
     fn symmetry_cols(grid: &[&str]) -> usize {
-        match (1..grid[0].len()).find(|&i| {
-            let (lbegin, lend) = (0, i);
-            let (rbegin, rend) = (i, grid[0].len());
-            let len = usize::min(rend - rbegin, lend - lbegin);
-            let (lbegin, lend) = (i - len, i);
-            let (rbegin, rend) = (i, i + len);
-            grid.iter().all(|row| {
-                row[lbegin..lend]
-                    .chars()
-                    .zip(row[rbegin..rend].chars().rev())
-                    .all(|(l, r)| l == r)
+        (1..grid[0].len())
+            .find(|&i| {
+                let (lbegin, lend) = (0, i);
+                let (rbegin, rend) = (i, grid[0].len());
+                let len = usize::min(rend - rbegin, lend - lbegin);
+                let (lbegin, lend) = (i - len, i);
+                let (rbegin, rend) = (i, i + len);
+                grid.iter().all(|row| {
+                    row[lbegin..lend]
+                        .chars()
+                        .zip(row[rbegin..rend].chars().rev())
+                        .all(|(l, r)| l == r)
+                })
             })
-        }) {
-            Some(i) => i,
-            None => 0,
-        }
+            .unwrap_or(0)
     }
 
     let input = input.trim().lines().collect_vec();
@@ -196,44 +194,42 @@ fn part_1(input: &str) -> usize {
 
 fn part_2(input: &str) -> usize {
     fn symmetry_rows(grid: &[&str]) -> usize {
-        match (1..grid.len()).find(|&i| {
-            let left = &grid[..i];
-            let right = &grid[i..];
-            let len = usize::min(left.len(), right.len());
-            let left = &left[(left.len() - len)..];
-            let right = &right[..len];
-            left.iter()
-                .zip(right.iter().rev())
-                .map(|(&l, &r)| l.chars().zip(r.chars()).filter(|(a, b)| a != b).count())
-                .sum::<usize>()
-                == 1
-        }) {
-            Some(i) => i,
-            None => 0,
-        }
+        (1..grid.len())
+            .find(|&i| {
+                let left = &grid[..i];
+                let right = &grid[i..];
+                let len = usize::min(left.len(), right.len());
+                let left = &left[(left.len() - len)..];
+                let right = &right[..len];
+                left.iter()
+                    .zip(right.iter().rev())
+                    .map(|(&l, &r)| l.chars().zip(r.chars()).filter(|(a, b)| a != b).count())
+                    .sum::<usize>()
+                    == 1
+            })
+            .unwrap_or(0)
     }
 
     fn symmetry_cols(grid: &[&str]) -> usize {
-        match (1..grid[0].len()).find(|&i| {
-            let (lbegin, lend) = (0, i);
-            let (rbegin, rend) = (i, grid[0].len());
-            let len = usize::min(rend - rbegin, lend - lbegin);
-            let (lbegin, lend) = (i - len, i);
-            let (rbegin, rend) = (i, i + len);
-            grid.iter()
-                .map(|row| {
-                    row[lbegin..lend]
-                        .chars()
-                        .zip(row[rbegin..rend].chars().rev())
-                        .filter(|(l, r)| l != r)
-                        .count()
-                })
-                .sum::<usize>()
-                == 1
-        }) {
-            Some(i) => i,
-            None => 0,
-        }
+        (1..grid[0].len())
+            .find(|&i| {
+                let (lbegin, lend) = (0, i);
+                let (rbegin, rend) = (i, grid[0].len());
+                let len = usize::min(rend - rbegin, lend - lbegin);
+                let (lbegin, lend) = (i - len, i);
+                let (rbegin, rend) = (i, i + len);
+                grid.iter()
+                    .map(|row| {
+                        row[lbegin..lend]
+                            .chars()
+                            .zip(row[rbegin..rend].chars().rev())
+                            .filter(|(l, r)| l != r)
+                            .count()
+                    })
+                    .sum::<usize>()
+                    == 1
+            })
+            .unwrap_or(0)
     }
 
     let input = input.trim().lines().collect_vec();

@@ -234,7 +234,7 @@ fn part_1(input: &str) -> usize {
         |mut tiles, line| {
             let mut piter = line.trim().split(" -> ");
             let (mut px, mut py) = shift(parse_coords(piter.next().unwrap()), (xmin, ymin));
-            while let Some(curr) = piter.next() {
+            for curr in piter {
                 let (cx, cy) = shift(parse_coords(curr), (xmin, ymin));
                 if px == cx {
                     // Vertical line.
@@ -287,7 +287,7 @@ fn part_1(input: &str) -> usize {
             counter += 1;
         }
     }
-    return counter;
+    counter
 }
 
 fn part_2(input: &str) -> usize {
@@ -318,7 +318,7 @@ fn part_2(input: &str) -> usize {
         |mut tiles, line| {
             let mut piter = line.trim().split(" -> ");
             let (mut px, mut py) = shift(parse_coords(piter.next().unwrap()), (xmin, ymin));
-            while let Some(curr) = piter.next() {
+            for curr in piter {
                 let (cx, cy) = shift(parse_coords(curr), (xmin, ymin));
                 if px == cx {
                     // Vertical line.
@@ -373,7 +373,7 @@ fn part_2(input: &str) -> usize {
             (x, y) = start;
         }
     }
-    return counter;
+    counter
 }
 
 fn t_part_1() {

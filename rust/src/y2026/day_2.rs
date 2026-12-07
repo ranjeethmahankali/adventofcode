@@ -66,7 +66,7 @@ suppose the robot had an initial program of rybryb:
 
 * The robot starts at a red waypoint.
 * The first instruction in the rearranged program could be r (distance 6), y (distance 2), or b (distance 4), so the first instruction should be
- r.
+  r.
 * The next instruction could again be r (distance 6), y (distance 2), or b (distance 4), so the next instruction should be r.
 * Next, there are no more r instructions left to use; the options are y (distance 2) or b (distance 4). So, the next instruction should be b.
 * Now, the options are b (distance 6) or y (distance 4), so the next instruction should again be b.
