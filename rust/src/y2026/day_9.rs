@@ -179,6 +179,8 @@ This larger mainboard would take 2663193 microseconds to print.
 Figure out how to fully repair every damaged trace in the soft serve machine's mainboard. How many microseconds would it take to print?
 */
 
+use std::{cell::RefCell, collections::VecDeque};
+
 use crate::Case;
 
 pub const TESTS: &[Case] = cases![t_part_1_and_2];
@@ -228,33 +230,55 @@ fn get_neighbors(rows: usize, cols: usize, grid: &[u8], i: usize, x: usize, y: u
     ]
 }
 
-fn wave_function_collapse(rows: usize, cols: usize, grid: &mut [u8]) {
-    loop {
-        let mut n_deduced = 0usize;
-        for i in 0..grid.len() {
+fn wave_function_collapse(
+    rows: usize,
+    cols: usize,
+    grid: &mut [u8],
+    indices: impl Iterator<Item = usize>,
+    modified: &mut Vec<usize>,
+) {
+    thread_local! {
+        static QUEUE: RefCell<VecDeque<usize>> = const { RefCell::new(VecDeque::new()) };
+    }
+    QUEUE.with_borrow_mut(|queue| {
+        modified.clear();
+        queue.clear();
+        for i in indices {
             if grid[i] != b'.' {
                 continue;
             }
-            let (x, y) = (i % cols, i / cols);
-            // Check all 4 directions to see if connection is possible.
-            let after = match get_connection_choices(get_neighbors(rows, cols, grid, i, x, y)) {
-                [Yes, Yes, Maybe | No, Maybe | No] | [Maybe | Yes, Maybe | Yes, No, No] => b'L',
-                [Yes, Maybe | No, Yes, Maybe | No] | [Maybe | Yes, No, Maybe | Yes, No] => b'-',
-                [Yes, Maybe | No, Maybe | No, Yes] | [Maybe | Yes, No, No, Maybe | Yes] => b'F',
-                [Maybe | No, Yes, Yes, Maybe | No] | [No, Maybe | Yes, Maybe | Yes, No] => b'J',
-                [Maybe | No, Yes, Maybe | No, Yes] | [No, Maybe | Yes, No, Maybe | Yes] => b'|',
-                [Maybe | No, Maybe | No, Yes, Yes] | [No, No, Maybe | Yes, Maybe | Yes] => b'7',
-                _ => grid[i],
-            };
-            if after != grid[i] {
-                grid[i] = after;
-                n_deduced += 1;
+            queue.push_back(i);
+            while let Some(i) = queue.pop_front() {
+                if grid[i] != b'.' {
+                    continue;
+                }
+                let (x, y) = (i % cols, i / cols);
+                // Check all 4 directions to see if connection is possible.
+                grid[i] = match get_connection_choices(get_neighbors(rows, cols, grid, i, x, y)) {
+                    [Yes, Yes, Maybe | No, Maybe | No] | [Maybe | Yes, Maybe | Yes, No, No] => b'L',
+                    [Yes, Maybe | No, Yes, Maybe | No] | [Maybe | Yes, No, Maybe | Yes, No] => b'-',
+                    [Yes, Maybe | No, Maybe | No, Yes] | [Maybe | Yes, No, No, Maybe | Yes] => b'F',
+                    [Maybe | No, Yes, Yes, Maybe | No] | [No, Maybe | Yes, Maybe | Yes, No] => b'J',
+                    [Maybe | No, Yes, Maybe | No, Yes] | [No, Maybe | Yes, No, Maybe | Yes] => b'|',
+                    [Maybe | No, Maybe | No, Yes, Yes] | [No, No, Maybe | Yes, Maybe | Yes] => b'7',
+                    _ => continue,
+                };
+                modified.push(i);
+                if x < (cols - 1) && grid[i + 1] == b'.' {
+                    queue.push_back(i + 1);
+                }
+                if y > 0 && grid[i - cols] == b'.' {
+                    queue.push_back(i - cols);
+                }
+                if x > 0 && grid[i - 1] == b'.' {
+                    queue.push_back(i - 1);
+                }
+                if y < (rows - 1) && grid[i + cols] == b'.' {
+                    queue.push_back(i + cols);
+                }
             }
         }
-        if n_deduced == 0 {
-            break;
-        }
-    }
+    })
 }
 
 fn get_connection_choices(nbs: [u8; 4]) -> [Choice; 4] {
@@ -275,10 +299,15 @@ enum SolutionKind {
     Full,
 }
 
-fn classify_solution(cols: usize, grid: &[u8], visited: &mut [bool]) -> SolutionKind {
+fn classify_solution(
+    cols: usize,
+    grid: &[u8],
+    visited: &mut [bool],
+    modified: impl Iterator<Item = usize>,
+) -> SolutionKind {
     let mut open_chain_found = false;
     visited.fill(false);
-    'outer: for start in 0..grid.len() {
+    'outer: for start in modified {
         if visited[start] || grid[start] == b'.' || grid[start] == b'#' {
             continue;
         }
@@ -343,17 +372,20 @@ fn solve(input: &str) -> (usize, usize) {
         },
     );
     let mut grid = grid.into_boxed_slice();
-    wave_function_collapse(rows, cols, &mut grid);
+    let indices = 0..grid.len();
+    let mut modified = Vec::new();
+    wave_function_collapse(rows, cols, &mut grid, indices, &mut modified);
     let part_1 = printing_time(cols, &grid);
-    let mut stack = Vec::<Box<[u8]>>::new();
+    let mut stack = Vec::<(Box<[u8]>, Vec<usize>)>::new();
     let mut visited = vec![false; grid.len()].into_boxed_slice();
-    stack.push(grid);
+    stack.push((grid, modified));
     let part_2 = loop {
-        let grid = match stack.pop() {
+        let (grid, modified) = match stack.pop() {
             Some(s) => s,
             None => unreachable!("Cannot find a solution"),
         };
-        match classify_solution(cols, &grid, &mut visited) {
+        let kind = classify_solution(cols, &grid, &mut visited, modified.iter().copied());
+        match kind {
             SolutionKind::Invalid => {} // Do nothing.
             SolutionKind::Partial => {
                 // Generate new possiblities and push them onto the stack.
@@ -379,8 +411,22 @@ fn solve(input: &str) -> (usize, usize) {
                                 [Yes | Maybe, Yes | Maybe, Maybe | No, Maybe | No] => Some({
                                     let mut next_grid = grid.to_vec().into_boxed_slice();
                                     next_grid[*i] = *cand;
-                                    wave_function_collapse(rows, cols, &mut next_grid);
-                                    next_grid
+                                    let mut modified = vec![*i];
+                                    wave_function_collapse(
+                                        rows,
+                                        cols,
+                                        &mut next_grid,
+                                        [
+                                            if x < (cols - 1) { Some(i + 1) } else { None },
+                                            if y > 0 { Some(i - cols) } else { None },
+                                            if x > 0 { Some(i - 1) } else { None },
+                                            if y < (rows - 1) { Some(i + cols) } else { None },
+                                        ]
+                                        .iter()
+                                        .filter_map(|n| *n),
+                                        &mut modified,
+                                    );
+                                    (next_grid, modified)
                                 }),
                                 _ => None,
                             })
