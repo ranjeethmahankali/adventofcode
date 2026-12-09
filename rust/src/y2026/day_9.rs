@@ -133,11 +133,56 @@ LJLJL----J
 
 Deduce the shapes of as many damaged traces as you can on the soft serve machine's mainboard. How many microseconds would it take to
 print a partially-repaired mainboard with as many traces as you can deduce?
+
+--- Part Two ---
+
+It still isn't clear where the remaining damaged traces need to go, so you analyze the components on the other side of the mainboard.
+After some careful scrutiny (and accidentally poking yourself at least once with a particularly sharp bit of wire), you determine that the
+machine will only function if every trace on the board forms a single connected circuit.
+
+You'll need to deduce the shape of every damaged trace on the board so that all of the traces form a single giant closed loop. Consider
+again where the first example from above left off:
+
+F-7#F7
+L.....
+F..JF.
+L..7..
+F.....
+L-J#LJ
+
+You can repair the rest of the damaged traces to make a single closed loop like this:
+
+F-7#F7
+L7|FJ|
+FJLJFJ
+L7F7L7
+FJ|L7|
+L-J#LJ
+
+Printing the above mainboard would take 662985 microseconds.
+
+The larger example mainboard from above can be repaired like this:
+
+F7F-7F7F-7
+|||FJ||L7|
+||||FJL-J|
+|LJLJF---J
+L--7#L---7
+F--JF-7F7|
+|F7#L7||||
+|||F7|LJLJ
+|||||L---7
+LJLJL----J
+
+This larger mainboard would take 2663193 microseconds to print.
+
+Figure out how to fully repair every damaged trace in the soft serve machine's mainboard. How many microseconds would it take to print?
 */
+
 use crate::Case;
 
-pub const TESTS: &[Case] = cases![t_part_1];
-pub const BENCHES: &[Case] = cases![b_part_1];
+pub const TESTS: &[Case] = cases![t_part_1_and_2];
+pub const BENCHES: &[Case] = cases![b_part_1_and_2];
 
 fn printing_time(cols: usize, grid: &[u8]) -> usize {
     grid.iter()
@@ -166,6 +211,23 @@ enum Choice {
 }
 use Choice::*;
 
+const DIR_LINKS: [[u8; 3]; 4] = [
+    [b'-', b'7', b'J'],
+    [b'|', b'7', b'F'],
+    [b'F', b'L', b'-'],
+    [b'L', b'|', b'J'],
+];
+
+#[inline(always)]
+fn get_neighbors(rows: usize, cols: usize, grid: &[u8], i: usize, x: usize, y: usize) -> [u8; 4] {
+    [
+        if x < (cols - 1) { grid[i + 1] } else { b'#' },
+        if y > 0 { grid[i - cols] } else { b'#' },
+        if x > 0 { grid[i - 1] } else { b'#' },
+        if y < (rows - 1) { grid[i + cols] } else { b'#' },
+    ]
+}
+
 fn wave_function_collapse(rows: usize, cols: usize, grid: &mut [u8]) {
     loop {
         let mut n_deduced = 0usize;
@@ -175,27 +237,7 @@ fn wave_function_collapse(rows: usize, cols: usize, grid: &mut [u8]) {
             }
             let (x, y) = (i % cols, i / cols);
             // Check all 4 directions to see if connection is possible.
-            const LINKS: [[u8; 3]; 4] = [
-                [b'-', b'7', b'J'],
-                [b'|', b'7', b'F'],
-                [b'F', b'L', b'-'],
-                [b'L', b'|', b'J'],
-            ];
-            let nbs = [
-                if x < (cols - 1) { grid[i + 1] } else { b'#' },
-                if y > 0 { grid[i - cols] } else { b'#' },
-                if x > 0 { grid[i - 1] } else { b'#' },
-                if y < (rows - 1) { grid[i + cols] } else { b'#' },
-            ];
-            let after = match [0, 1, 2, 3].map(|dir| {
-                if LINKS[dir].contains(&nbs[dir]) {
-                    Yes
-                } else if nbs[dir] == b'.' {
-                    Maybe
-                } else {
-                    No
-                }
-            }) {
+            let after = match get_connection_choices(get_neighbors(rows, cols, grid, i, x, y)) {
                 [Yes, Yes, Maybe | No, Maybe | No] | [Maybe | Yes, Maybe | Yes, No, No] => b'L',
                 [Yes, Maybe | No, Yes, Maybe | No] | [Maybe | Yes, No, Maybe | Yes, No] => b'-',
                 [Yes, Maybe | No, Maybe | No, Yes] | [Maybe | Yes, No, No, Maybe | Yes] => b'F',
@@ -215,7 +257,80 @@ fn wave_function_collapse(rows: usize, cols: usize, grid: &mut [u8]) {
     }
 }
 
-fn solve(input: &str) -> usize {
+fn get_connection_choices(nbs: [u8; 4]) -> [Choice; 4] {
+    [0, 1, 2, 3].map(|dir| {
+        if DIR_LINKS[dir].contains(&nbs[dir]) {
+            Yes
+        } else if nbs[dir] == b'.' {
+            Maybe
+        } else {
+            No
+        }
+    })
+}
+
+enum SolutionKind {
+    Invalid,
+    Partial,
+    Full,
+}
+
+fn classify_solution(cols: usize, grid: &[u8], visited: &mut [bool]) -> SolutionKind {
+    let mut open_chain_found = false;
+    visited.fill(false);
+    'outer: for start in 0..grid.len() {
+        if visited[start] || grid[start] == b'.' || grid[start] == b'#' {
+            continue;
+        }
+        // dbg!(start);
+        let mut prev = start;
+        visited[prev] = true;
+        let mut pos = match grid[prev] {
+            b'|' => prev + cols,
+            b'-' => prev + 1,
+            b'F' => prev + cols,
+            b'7' => prev + cols,
+            b'L' => prev + 1,
+            b'J' => prev - 1,
+            _ => continue,
+        };
+        loop {
+            if pos == start {
+                return if open_chain_found {
+                    SolutionKind::Invalid
+                } else if visited
+                    .iter()
+                    .enumerate()
+                    .all(|(i, v)| grid[i] == b'#' || *v)
+                {
+                    SolutionKind::Full
+                } else {
+                    SolutionKind::Invalid
+                };
+            }
+            visited[pos] = true;
+            let cand = match grid[pos] {
+                b'|' => [pos + cols, pos - cols],
+                b'-' => [pos + 1, pos - 1],
+                b'F' => [pos + cols, pos + 1],
+                b'7' => [pos + cols, pos - 1],
+                b'L' => [pos + 1, pos - cols],
+                b'J' => [pos - 1, pos - cols],
+                b'.' => {
+                    open_chain_found = true;
+                    continue 'outer;
+                }
+                _ => unreachable!("Invalid circuit"),
+            };
+            let choice = cand[0] == prev;
+            prev = pos;
+            pos = if choice { cand[1] } else { cand[0] };
+        }
+    }
+    SolutionKind::Partial
+}
+
+fn solve(input: &str) -> (usize, usize) {
     let (rows, cols, grid) = input.trim().lines().fold(
         (0usize, 0usize, Vec::<u8>::with_capacity(input.len())),
         |(rows, mut cols, mut grid), line| {
@@ -229,12 +344,58 @@ fn solve(input: &str) -> usize {
     );
     let mut grid = grid.into_boxed_slice();
     wave_function_collapse(rows, cols, &mut grid);
-    printing_time(cols, &grid)
+    let part_1 = printing_time(cols, &grid);
+    let mut stack = Vec::<Box<[u8]>>::new();
+    let mut visited = vec![false; grid.len()].into_boxed_slice();
+    stack.push(grid);
+    let part_2 = loop {
+        let grid = match stack.pop() {
+            Some(s) => s,
+            None => unreachable!("Cannot find a solution"),
+        };
+        match classify_solution(cols, &grid, &mut visited) {
+            SolutionKind::Invalid => {} // Do nothing.
+            SolutionKind::Partial => {
+                // Generate new possiblities and push them onto the stack.
+                let grid = &grid;
+                stack.extend(
+                    (0..grid.len())
+                        .find(|i| grid[*i] == b'.')
+                        .iter()
+                        .flat_map(|i| {
+                            let (x, y) = (i % cols, i / cols);
+                            let choices =
+                                get_connection_choices(get_neighbors(rows, cols, &grid, *i, x, y));
+                            [
+                                (b'|', [1, 3, 0, 2]),
+                                (b'-', [0, 2, 1, 3]),
+                                (b'F', [0, 3, 1, 2]),
+                                (b'7', [2, 3, 0, 1]),
+                                (b'L', [0, 1, 2, 3]),
+                                (b'J', [1, 2, 0, 3]),
+                            ]
+                            .iter()
+                            .filter_map(move |(cand, dirs)| match dirs.map(|d| &choices[d]) {
+                                [Yes | Maybe, Yes | Maybe, Maybe | No, Maybe | No] => Some({
+                                    let mut next_grid = grid.to_vec().into_boxed_slice();
+                                    next_grid[*i] = *cand;
+                                    wave_function_collapse(rows, cols, &mut next_grid);
+                                    next_grid
+                                }),
+                                _ => None,
+                            })
+                        }),
+                );
+            }
+            SolutionKind::Full => break printing_time(cols, &grid),
+        }
+    };
+    (part_1, part_2)
 }
 
-fn t_part_1() {
+fn t_part_1_and_2() {
     assert_eq!(
-        290521,
+        (290521, 662985), // 909269?
         solve(
             "
 ...#..
@@ -247,7 +408,7 @@ L..7..
         )
     );
     assert_eq!(
-        1853455,
+        (1853455, 2663193),
         solve(
             "
 ..........
@@ -263,10 +424,10 @@ L...#...-.
 "
         )
     );
-    assert_eq!(7972978718, solve(INPUT));
+    assert_eq!((7972978718, 8699919838), solve(INPUT));
 }
 
-fn b_part_1() {
+fn b_part_1_and_2() {
     solve(std::hint::black_box(INPUT));
 }
 
