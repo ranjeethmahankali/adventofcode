@@ -20,3 +20,10 @@ If you have to use a scratch folder, always create one inside this very repo, so
 examine what you did, in case you don't clean up.
 
 The C code is compiled with C11. And it needs to work on all Windows, MacOS, and Linux.
+
+If I am totally unable to solve a puzzle, and conclude that I am missing some fundamental concept,
+and I need to learn something totally new to solve it, then I will stop and ask explicitly. You are
+then allowed to give me hints, to help me learn what I need to learn. Still, you are not to edit the
+solution files, or give me the solution. After explicitly confirming I've reached this stage, you
+are to help me learn the concepts I need to solve the puzzle, and I will solve it myself. You are to
+help me solve the issue, never solve it yourself.
