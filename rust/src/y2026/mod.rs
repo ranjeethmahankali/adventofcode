@@ -2,6 +2,7 @@ use crate::Case;
 
 mod day_1;
 mod day_10;
+mod day_11;
 mod day_2;
 mod day_3;
 mod day_4;
@@ -22,6 +23,7 @@ pub const TESTS: &[Case] = concat_cases!(
     day_8::TESTS,
     day_9::TESTS,
     day_10::TESTS,
+    day_11::TESTS,
 );
 pub const BENCHES: &[Case] = concat_cases!(
     day_1::BENCHES,
@@ -34,4 +36,5 @@ pub const BENCHES: &[Case] = concat_cases!(
     day_8::BENCHES,
     day_9::BENCHES,
     day_10::BENCHES,
+    day_11::BENCHES,
 );
