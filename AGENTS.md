@@ -21,9 +21,16 @@ examine what you did, in case you don't clean up.
 
 The C code is compiled with C11. And it needs to work on all Windows, MacOS, and Linux.
 
-If I am totally unable to solve a puzzle, and conclude that I am missing some fundamental concept,
-and I need to learn something totally new to solve it, then I will stop and ask explicitly. You are
-then allowed to give me hints, to help me learn what I need to learn. Still, you are not to edit the
-solution files, or give me the solution. After explicitly confirming I've reached this stage, you
-are to help me learn the concepts I need to solve the puzzle, and I will solve it myself. You are to
-help me solve the issue, never solve it yourself.
+Exception to the helping rule: If I have reached the conclusion that I am missing some key knowledge
+required to solve the problem, and ask explicitly, you are allowed to help me with said knowledge,
+after confirming and being very sure that is what I am asking for. The point of this is for me to
+learn the new concepts and still implement the solution myself. You still, are not to try and solve
+the problem yourself. Usually this is after I've spent a considerable amount of time trying to solve
+a puzzle and failed to do so.
+
+The bottom line principles:
+- I want a clean room, fair shot, with no spoilers to try to solve the puzzle myself.
+- Even when I conclude I am missing some key knowledge for the puzzle, the goal is for me to learn
+  new concepts with help, but still solve the puzzle by manually coding, implementing what I
+  learned.
+- Code reviews to find trivial typos, bugs, overlooked errors don't conflict with these goals.

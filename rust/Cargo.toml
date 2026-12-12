@@ -4,8 +4,15 @@ version = "0.1.0"
 edition = "2024"
 description = "Solutions to advent of code puzzles, written in Rust"
 
+[features]
+viz = ["dep:eframe", "dep:zerocopy"]
+
 [dependencies]
 disjoint = "0.8"
+eframe = { version = "0.38.0", default-features = false, features = ["wgpu", "default_fonts", "wayland", "x11"], optional = true }
 itertools = "0.14"
 rayon = "1.11"
 regex = "1.12"
+# Not used directly. Newer zerocopy adds an `impl From<&T> for &ReadOnly<T>` that breaks type
+# inference in existing solutions (e.g. `.get("/".into())` in y2022/day_7.rs), so pin it.
+zerocopy = { version = "=0.8.26", optional = true }
