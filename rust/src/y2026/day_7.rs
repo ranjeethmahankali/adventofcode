@@ -318,8 +318,10 @@ fn part_2(input: &str) -> (i32, i32) {
     let mut idxmap = HashMap::new();
     let x_coord = get_var_idx(&mut idxmap, "_x_coordinate");
     let y_coord = get_var_idx(&mut idxmap, "_y_coordinate");
-    let mut matrix =
-        input.trim().lines().fold(
+    input
+        .trim()
+        .lines()
+        .fold(
             SparseMatrix::default(),
             |mut mat, line| match parse_instruction(line) {
                 Op::Location(name, x, y) => {
@@ -348,8 +350,7 @@ fn part_2(input: &str) -> (i32, i32) {
                     mat
                 }
             },
-        );
-    matrix
+        )
         .solve_by_guassian_elimination(*idxmap.get("X").expect("Cannot find goal variable's index"))
 }
 
