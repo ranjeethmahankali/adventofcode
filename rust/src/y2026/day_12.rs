@@ -670,7 +670,7 @@ fn t_solution() {
 }
 
 fn b_solution() {
-    solve(std::hint::black_box(INPUT));
+    std::hint::black_box(solve(std::hint::black_box(INPUT)));
 }
 
 const INPUT: &str = include_str!("../../../inputs/2026/day_12.txt");
