@@ -425,6 +425,34 @@ fn fast_march_heuristic(grid: &[u8], neighbors: &[[Option<u16>; 4]], h: &mut [u3
     }
 }
 
+#[inline(always)]
+fn pack_positions(
+    bits_per_robot: usize,
+    open_pos_reverse_map: &[usize],
+    pos: impl Iterator<Item = usize>,
+) -> u128 {
+    pos.fold((0u128, 0u128), |(pos_mask, shift), pos| {
+        let pos = open_pos_reverse_map[pos];
+        (
+            pos_mask | ((pos as u128) << shift),
+            shift + bits_per_robot as u128,
+        )
+    })
+    .0
+}
+
+#[inline(always)]
+fn unpack_positions(
+    bits_per_robot: usize,
+    n_robots: usize,
+    open_positions: &[usize],
+    positions: u128,
+) -> impl Iterator<Item = usize> {
+    let mask = ((1 << bits_per_robot) - 1) as u128;
+    (0..n_robots)
+        .map(move |r| open_positions[((positions >> (r * bits_per_robot)) & mask) as usize])
+}
+
 fn part_2(input: &str) -> usize {
     input
         .trim()
@@ -434,29 +462,44 @@ fn part_2(input: &str) -> usize {
             let cols = input.find("\n").expect("Cannot find newline") as u16;
             let input = input.as_bytes();
             let neighbors = tile_neighbors(input, cols);
-            let mut open = BinaryHeap::<(std::cmp::Reverse<u32>, u32, Box<[u16]>)>::new();
-            let init_pos: Box<[u16]> = input
-                .iter()
-                .enumerate()
-                .filter_map(|(pos, &tile)| if tile == b'@' { Some(pos as u16) } else { None })
-                .collect();
+            let (open_positions, open_pos_reverse_map, n_robots, pos_bits_per_robot) = {
+                let pos = (0..input.len())
+                    .filter(|i| input[*i] != b'#')
+                    .collect::<Box<[_]>>();
+                let bits_per_robot = 1 + pos.len().highest_one().unwrap_or(0) as usize;
+                let n_robots = input.iter().filter(|&&t| t == b'@').count();
+                assert!(n_robots * bits_per_robot < 128, "
+I am optimizing the storage with bit packing. This solution only works if the robot positions can be packed into 128 bits
+");
+                let mut reverse_map = vec![usize::MAX; input.len()].into_boxed_slice();
+                for (i, p) in pos.iter().enumerate() {
+                    reverse_map[*p] = i;
+                }
+                (pos, reverse_map, n_robots, bits_per_robot)
+            };
+            let mut open = BinaryHeap::<(std::cmp::Reverse<u32>, u32, u128)>::new();
+            let init_pos: u128 = pack_positions(
+                pos_bits_per_robot,
+                &open_pos_reverse_map,
+                open_positions.iter().filter(|&&pos| input[pos] == b'@').copied());
             let mut h_cost = vec![u32::MAX; input.len()].into_boxed_slice();
             fast_march_heuristic(input, &neighbors, &mut h_cost);
             open.push((
                 std::cmp::Reverse(
-                    init_pos
-                        .iter()
-                        .map(|p| h_cost[*p as usize] as u32)
+                    unpack_positions(pos_bits_per_robot, n_robots, &open_positions, init_pos)
+                        .map(|p| h_cost[p] as u32)
                         .max()
                         .expect("Cannot find the max h"),
                 ),
                 0,
                 init_pos.clone(),
             ));
-            let mut g_cost_map = HashMap::<Box<[u16]>, u32>::new();
-            g_cost_map.insert(init_pos.clone(), 0);
+            let mut g_cost_map = HashMap::<u128, u32>::new();
+            g_cost_map.insert(init_pos, 0);
             while let Some((std::cmp::Reverse(_h), g, pos)) = open.pop() {
-                if pos.iter().all(|p| input[*p as usize] == b'S') {
+                if unpack_positions(pos_bits_per_robot, n_robots, &open_positions, pos)
+                    .all(|p| input[p] == b'S')
+                {
                     return g as usize;
                 }
                 if match g_cost_map.entry(pos.clone()) {
@@ -468,14 +511,15 @@ fn part_2(input: &str) -> usize {
                 let tentative_g = g + 1;
                 open.extend([0usize, 1, 2, 3].iter().filter_map(|dir| {
                     let mut next_h = 0;
-                    let next_pos: Box<[u16]> = pos
-                        .iter()
-                        .map(|p| {
-                            let next_pos = neighbors[*p as usize][*dir as usize].unwrap_or(*p);
-                            next_h = next_h.max(h_cost[next_pos as usize]);
-                            next_pos
-                        })
-                        .collect();
+                    let next_pos: u128 = pack_positions(
+                        pos_bits_per_robot,
+                        &open_pos_reverse_map,
+                        unpack_positions(pos_bits_per_robot, n_robots, &open_positions, pos)
+                            .map(|p| {
+                                let next_pos = neighbors[p as usize][*dir as usize].unwrap_or(p as u16);
+                                next_h = next_h.max(h_cost[next_pos as usize]);
+                                next_pos as usize
+                            }));
                     if next_pos != pos
                         && match g_cost_map.entry(next_pos.clone()) {
                             Entry::Occupied(mut occupied) => {
@@ -509,7 +553,7 @@ fn part_2(input: &str) -> usize {
 
 fn t_part_1() {
     assert_eq!(48384, part_1(EXAMPLE));
-    assert_eq!(42378592256, part_1(INPUT)); // 3723886592 - was too low.
+    assert_eq!(42378592256, part_1(INPUT));
 }
 
 fn t_part_2() {

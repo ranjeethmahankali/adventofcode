@@ -108,6 +108,35 @@ static char const *fmt_duration(char *buf, size_t size, uint64_t ns)
   return buf;
 }
 
+/** Prints a duration right-aligned in 10 columns. */
+static void print_duration(uint64_t ns)
+{
+  char buf[32];
+  fmt_duration(buf, sizeof buf, ns);
+  // The µ in "µs" takes two bytes but one column, so pad by display width by hand.
+  int const pad = 10 - (int)strlen(buf) + (strstr(buf, "µ") ? 1 : 0);
+  printf("%*s%s", pad, "", buf);
+}
+
+/** Prints a line of `len` hyphens. */
+static void print_separator(int len)
+{
+  for (int i = 0; i < len; ++i)
+    putchar('-');
+  putchar('\n');
+}
+
+/** The length of the year at the start of a case name, e.g. 4 for "2026_day_4_part_1". */
+static size_t year_len(char const *name)
+{ return strcspn(name, "_"); }
+
+/** Whether two cases belong to the same year. */
+static bool same_year(Case const *a, Case const *b)
+{
+  size_t const n = year_len(a->name);
+  return n == year_len(b->name) && strncmp(a->name, b->name, n) == 0;
+}
+
 static int cmp_u64(void const *a, void const *b)
 {
   uint64_t const x = *(uint64_t const *)a, y = *(uint64_t const *)b;
@@ -123,7 +152,12 @@ static void run_benches(Case *cases, int width)
   /* ...or has run this many times, whichever comes first. */
   size_t const BENCH_MAX_RUNS = 100;
   printf("%-*s  %10s  %10s  %6s\n", width, "bench", "min", "median", "runs");
+  // As wide as a row: the name, then the min, median and runs columns with their gaps.
+  int const separator_len = width + 2 + 10 + 2 + 10 + 2 + 6;
+  print_separator(separator_len);
   uint64_t *times = NULL;
+  // Sums of the min and median times of the current year's benches.
+  uint64_t total_min = 0, total_median = 0;
   for (size_t i = 0; i < arr_len(cases); ++i) {
     print_case_name(&cases[i], width);
     cases[i].run();  // Warm-up.
@@ -140,14 +174,26 @@ static void run_benches(Case *cases, int width)
       }
     }
     qsort(times, arr_len(times), sizeof *times, cmp_u64);
-    char min[32], median[32];
-    // The µ in "µs" takes two bytes but one column, so pad by display width by hand.
-    fmt_duration(min, sizeof min, times[0]);
-    fmt_duration(median, sizeof median, times[arr_len(times) / 2]);
-    int const min_pad    = 10 - (int)strlen(min) + (strstr(min, "µ") ? 1 : 0);
-    int const median_pad = 10 - (int)strlen(median) + (strstr(median, "µ") ? 1 : 0);
-    printf(
-      "%*s%s  %*s%s  %6zu\n", min_pad, "", min, median_pad, "", median, arr_len(times));
+    uint64_t const min = times[0], median = times[arr_len(times) / 2];
+    print_duration(min);
+    printf("  ");
+    print_duration(median);
+    printf("  %6zu\n", arr_len(times));
+    total_min += min;
+    total_median += median;
+    // Cases are registered year by year, so a year ends where the next case's year
+    // differs.
+    if (i + 1 == arr_len(cases) || !same_year(&cases[i], &cases[i + 1])) {
+      print_separator(separator_len);
+      int const n = (int)year_len(cases[i].name);
+      printf("%.*s%-*s  ", n, cases[i].name, width - n, " total");
+      print_duration(total_min);
+      printf("  ");
+      print_duration(total_median);
+      printf("\n");
+      print_separator(separator_len);
+      total_min = total_median = 0;
+    }
   }
   arr_free(times);
   printf("\n");

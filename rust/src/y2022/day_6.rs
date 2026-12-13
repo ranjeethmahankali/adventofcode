@@ -127,12 +127,7 @@ fn part_2(input: &str) -> usize {
             }
         }
     }
-    flags
-        .iter()
-        .enumerate().find(|&(_, &f)| f)
-        .unwrap()
-        .0
-        + 14
+    flags.iter().enumerate().find(|&(_, &f)| f).unwrap().0 + 14
 }
 
 fn t_part_1() {

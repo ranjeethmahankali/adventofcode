@@ -156,7 +156,8 @@ fn part_2(input: &str) -> usize {
                 .iter()
                 .fold(HashSet::<char>::from_iter(LETTERS.chars()), |set, line| {
                     HashSet::<char>::from_iter(
-                        set.intersection(&HashSet::<char>::from_iter(line.chars())).copied(),
+                        set.intersection(&HashSet::<char>::from_iter(line.chars()))
+                            .copied(),
                     )
                 })
                 .iter()

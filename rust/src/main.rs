@@ -101,7 +101,12 @@ fn run_benches(cases: &[&Case], width: usize) {
         "{:width$}  {:>10}  {:>10}  {:>6}",
         "bench", "min", "median", "runs"
     );
-    for case in cases {
+    // As wide as a row: the name, then the min, median and runs columns with their gaps.
+    let separator = "-".repeat(width + 2 + 10 + 2 + 10 + 2 + 6);
+    println!("{separator}");
+    // Sums of the min and median times of the current year's benches.
+    let (mut total_min, mut total_median) = (Duration::ZERO, Duration::ZERO);
+    for (i, case) in cases.iter().enumerate() {
         print_name(case, width);
         (case.run)(); // Warm-up.
         let mut times = Vec::new();
@@ -114,8 +119,23 @@ fn run_benches(cases: &[&Case], width: usize) {
         times.sort();
         let (min, median) = (times[0], times[times.len() / 2]);
         println!("{min:>10.2?}  {median:>10.2?}  {:>6}", times.len());
+        total_min += min;
+        total_median += median;
+        // Cases are registered year by year, so a year ends where the next case's year differs.
+        if cases.get(i + 1).is_none_or(|next| year(next) != year(case)) {
+            let label = format!("{} total", year(case));
+            println!("{separator}");
+            println!("{label:width$}  {total_min:>10.2?}  {total_median:>10.2?}");
+            println!("{separator}");
+            (total_min, total_median) = (Duration::ZERO, Duration::ZERO);
+        }
     }
     println!();
+}
+
+/// The year a case belongs to, e.g. `2026` for `2026::day_4::b_part_1`.
+fn year(case: &Case) -> &'static str {
+    case.display_name().split("::").next().unwrap_or("")
 }
 
 fn main() {
