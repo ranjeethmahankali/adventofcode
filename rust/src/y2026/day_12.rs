@@ -580,6 +580,28 @@ fn parse_rooms<'a>(input: &'a str) -> ([Room<'a>; 256], Box<[u8]>, usize) {
     (rooms, room_ids.into_boxed_slice(), dim)
 }
 
+#[inline]
+fn solve_one_more_recursion(
+    rooms: &mut [Room<'_>; 256],
+    dim: usize,
+    recursive_buf: &mut RecursiveBuffers,
+    cost_buf: &mut Vec<[Option<usize>; 6]>,
+    room_id: u8,
+) {
+    let level = rooms[room_id as usize].cost.len() - 1;
+    let recursive_map = rooms[room_id as usize].recursive_map;
+    cost_buf.clear();
+    cost_buf.extend(recursive_map.iter().filter_map(|&t| {
+        if t == b'\n' {
+            None
+        } else {
+            Some(rooms[t as usize].cost[level])
+        }
+    }));
+    let cost = solve_recursive_grid(dim, &*cost_buf, recursive_buf);
+    rooms[room_id as usize].cost.push(cost);
+}
+
 fn solve(input: &str) -> usize {
     let (mut rooms, room_ids, dim) = parse_rooms(input);
     let mut recursive_buf = RecursiveBuffers::default();
@@ -592,21 +614,13 @@ fn solve(input: &str) -> usize {
         rooms[room_id as usize].cost.push(cost);
     }
     let mut cost_buf: Vec<[Option<usize>; 6]> = vec![[None; 6]; dim * dim];
-    for level in 0..9 {
+    for _level in 0..8 {
         for &room_id in room_ids.iter() {
-            let recursive_map = rooms[room_id as usize].recursive_map;
-            cost_buf.clear();
-            cost_buf.extend(recursive_map.iter().filter_map(|&t| {
-                if t == b'\n' {
-                    None
-                } else {
-                    Some(rooms[t as usize].cost[level])
-                }
-            }));
-            let cost = solve_recursive_grid(dim, &cost_buf, &mut recursive_buf);
-            rooms[room_id as usize].cost.push(cost);
+            solve_one_more_recursion(&mut rooms, dim, &mut recursive_buf, &mut cost_buf, room_id);
         }
     }
+    // Only room T needs the last level. Saving some work.
+    solve_one_more_recursion(&mut rooms, dim, &mut recursive_buf, &mut cost_buf, b'T');
     rooms[b'T' as usize].cost[9][1].expect("Cannot find solution")
 }
 
