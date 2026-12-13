@@ -492,7 +492,7 @@ I am optimizing the storage with bit packing. This solution only works if the ro
                         .expect("Cannot find the max h"),
                 ),
                 0,
-                init_pos.clone(),
+                init_pos,
             ));
             let mut g_cost_map = HashMap::<u128, u32>::new();
             g_cost_map.insert(init_pos, 0);
@@ -502,7 +502,7 @@ I am optimizing the storage with bit packing. This solution only works if the ro
                 {
                     return g as usize;
                 }
-                if match g_cost_map.entry(pos.clone()) {
+                if match g_cost_map.entry(pos) {
                     Entry::Occupied(occupied) => g > *occupied.get(),
                     Entry::Vacant(_) => false,
                 } {
@@ -516,12 +516,12 @@ I am optimizing the storage with bit packing. This solution only works if the ro
                         &open_pos_reverse_map,
                         unpack_positions(pos_bits_per_robot, n_robots, &open_positions, pos)
                             .map(|p| {
-                                let next_pos = neighbors[p as usize][*dir as usize].unwrap_or(p as u16);
+                                let next_pos = neighbors[p][*dir].unwrap_or(p as u16);
                                 next_h = next_h.max(h_cost[next_pos as usize]);
                                 next_pos as usize
                             }));
                     if next_pos != pos
-                        && match g_cost_map.entry(next_pos.clone()) {
+                        && match g_cost_map.entry(next_pos) {
                             Entry::Occupied(mut occupied) => {
                                 if tentative_g < *occupied.get() {
                                     occupied.insert(tentative_g);

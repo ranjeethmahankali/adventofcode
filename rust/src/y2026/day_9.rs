@@ -214,10 +214,10 @@ enum Choice {
 use Choice::*;
 
 const DIR_LINKS: [[u8; 3]; 4] = [
-    [b'-', b'7', b'J'],
-    [b'|', b'7', b'F'],
-    [b'F', b'L', b'-'],
-    [b'L', b'|', b'J'],
+    *b"-7J",
+    *b"|7F",
+    *b"FL-",
+    *b"L|J",
 ];
 
 #[inline(always)]
@@ -419,7 +419,7 @@ fn solve(input: &str) -> (usize, usize) {
                         .flat_map(|i| {
                             let (x, y) = (i % cols, i / cols);
                             let choices =
-                                get_connection_choices(get_neighbors(rows, cols, &grid, *i, x, y));
+                                get_connection_choices(get_neighbors(rows, cols, grid, *i, x, y));
                             [
                                 (b'|', [1, 3, 0, 2]),
                                 (b'-', [0, 2, 1, 3]),

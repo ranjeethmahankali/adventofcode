@@ -434,11 +434,7 @@ fn solve_recursive_grid(
             .zip(out.iter_mut().skip(dst_offset).take(dst_count))
         {
             let dist = distance[target as usize][target_dir as usize];
-            *dst = if dist == usize::MAX {
-                None
-            } else {
-                Some(dist as usize)
-            };
+            *dst = if dist == usize::MAX { None } else { Some(dist) };
         }
     }
     out
@@ -606,8 +602,6 @@ fn solve(input: &str) -> usize {
     let (mut rooms, room_ids, dim) = parse_rooms(input);
     let mut recursive_buf = RecursiveBuffers::default();
     let mut mundane_buf = MundaneBuffers::default();
-    let mut stack = Vec::<(u8, u8, bool)>::new();
-    stack.push((b'T', 8, false));
     // Reuse this for all stages - because this whole thing is single threaded.
     for &room_id in room_ids.iter() {
         let cost = solve_mundane_grid(dim, rooms[room_id as usize].mundane_map, &mut mundane_buf);
@@ -649,8 +643,6 @@ fn t_first_level_example() {
     let (mut rooms, room_ids, dim) = parse_rooms(EXAMPLE);
     let mut recursive_buf = RecursiveBuffers::default();
     let mut mundane_buf = MundaneBuffers::default();
-    let mut stack = Vec::<(u8, u8, bool)>::new();
-    stack.push((b'T', 8, false));
     // Reuse this for all stages - because this whole thing is single threaded.
     for &room_id in room_ids.iter() {
         let cost = solve_mundane_grid(dim, rooms[room_id as usize].mundane_map, &mut mundane_buf);

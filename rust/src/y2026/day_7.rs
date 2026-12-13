@@ -15,9 +15,9 @@ the following ways:
 
 * X is at 123,456 means that location X is at coordinates 123,456.
 * Y is -2,+8 from X means that location Y's coordinates can be found by starting at location X and then going -2,+8 from there. (So, if X
- were at 123,456, then Y would be at 121,464.)
+  were at 123,456, then Y would be at 121,464.)
 * Z is between X and Y means that location Z is exactly halfway between locations X and Y. (So, if X were at 123,456 and Y were at
- 121,464, then Z would be at 122,460.)
+  121,464, then Z would be at 122,460.)
 
 For example:
 
@@ -178,7 +178,7 @@ impl std::fmt::Display for SparseMatrix {
             for (idx, c) in &self.coeff[self.get_coeff_range(row)] {
                 write!(f, "({idx}, {c}), ")?;
             }
-            writeln!(f, "")?;
+            writeln!(f)?;
         }
         Ok(())
     }
@@ -200,7 +200,7 @@ impl SparseMatrix {
                 return *coeff;
             }
         }
-        return 0;
+        0
     }
 
     fn get_coeff_range(&self, row_idx: usize) -> Range<usize> {
@@ -347,7 +347,7 @@ impl SparseMatrix {
             }
             self.coeff.truncate(irange.end);
             self.offsets.truncate(i + 1);
-            self.coeff.extend(other_mat.coeff.drain(..));
+            self.coeff.append(&mut other_mat.coeff);
             self.offsets
                 .extend(other_mat.offsets.drain(..).map(|off| off + irange.end));
         }

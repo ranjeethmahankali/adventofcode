@@ -211,10 +211,7 @@ impl NumSet {
         if epoch.isqrt().pow(2) != epoch {
             return out;
         }
-        out.nums.retain(|n| match n {
-            Num::Many(a, b) if a == b => false,
-            _ => true,
-        });
+        out.nums.retain(|n| !matches!(n, Num::Many(a, b) if a == b));
         out.nums.sort_by(|a, b| match (a, b) {
             (Num::Many(a, _), Num::Many(b, _))
             | (Num::Many(a, _), Num::One(b))
@@ -327,11 +324,11 @@ fn part_2(input: &str) -> usize {
                                         if cmp == "<" {
                                             (a - value).split_lt(rhs)[0]
                                                 .into_iter()
-                                                .chain(a.split_lt(rhs)[1].into_iter())
+                                                .chain(a.split_lt(rhs)[1])
                                         } else {
                                             (a - value).split_gt(rhs)[0]
                                                 .into_iter()
-                                                .chain(a.split_gt(rhs)[1].into_iter())
+                                                .chain(a.split_gt(rhs)[1])
                                         }
                                     }),
                                 ),
@@ -359,11 +356,11 @@ fn part_2(input: &str) -> usize {
                                     if cmp == "<" {
                                         (value - a).split_lt(rhs)[0]
                                             .into_iter()
-                                            .chain(a.split_lt(rhs)[1].into_iter())
+                                            .chain(a.split_lt(rhs)[1])
                                     } else {
                                         (value - a).split_gt(rhs)[0]
                                             .into_iter()
-                                            .chain(a.split_gt(rhs)[1].into_iter())
+                                            .chain(a.split_gt(rhs)[1])
                                     }
                                 }),
                             ),
