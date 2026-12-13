@@ -89,19 +89,24 @@ What is the sum of every number reachable in any number of button presses?
  */
 // clang-format on
 
-#include <case.h>
+#include <harness.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 #include <util.h>
 
-static inline char const *read_input_once(void)
+static char *INPUT = NULL;  // Read by setup, freed by teardown.
+
+static void setup(void)
 {
-  static char const *INPUT = NULL;
-  if (INPUT == NULL) {
-    INPUT = read_file_as_string("inputs/2026/day_5.txt");
-  }
-  return INPUT;
+  // read_file_as_string returns a heap allocated arr; it is only const to callers.
+  INPUT = read_file_as_string("inputs/2026/day_5.txt");
+  REQUIRE_WITH_MSG(INPUT != NULL, "Cannot read inputs/2026/day_5.txt");
+}
+
+static void teardown(void)
+{
+  str_free(INPUT);
 }
 
 typedef struct
@@ -211,11 +216,11 @@ static inline uint32_t parse_integer(StrView s)
   return total;
 }
 
-static void solve(char const *input_str, uint32_t *result_1, uint32_t *result_2)
+static void solve(char *input_str, uint32_t *result_1, uint32_t *result_2)
 {
   Button *buttons = NULL;
   {
-    StrView input = sv_trim(sv_from_str((char *)input_str));
+    StrView input = sv_trim(sv_from_str(input_str));
     while (!sv_is_empty(input)) {
       StrView word = sv_split_at_delim(&input, ' ');
       REQUIRE(sv_len(word) > 2);
@@ -316,26 +321,34 @@ static void t_part_1_and_2(void)
   solve("[9] [*9] [/2] [1->9] [oct] [bksp]", &result_1, &result_2);
   REQUIRE(4268 == result_1);
   REQUIRE(35332647 == result_2);
-  char const *input = read_input_once();
-  REQUIRE(input != NULL);
-  solve(input, &result_1, &result_2);
+  solve(INPUT, &result_1, &result_2);
   REQUIRE(19953 == result_1);
   REQUIRE(39567867 == result_2);
 }
 
 static void b_part_1_and_2(void)
 {
-  char const *input = read_input_once();
-  REQUIRE(input != NULL);
   uint32_t result_1 = 0, result_2 = 0;
-  solve(input, &result_1, &result_2);
+  solve(INPUT, &result_1, &result_2);
   black_box(&result_1);
   black_box(&result_2);
 }
 
-void register_2026_day_5(Case **tests, Case **benches)
-{
-  REQUIRE(arr_push(*tests, ((Case) {"2026_day_5_edge_cases", t_edge_cases})) == OK);
-  REQUIRE(arr_push(*tests, ((Case) {"2026_day_5_part_1_and_2", t_part_1_and_2})) == OK);
-  REQUIRE(arr_push(*benches, ((Case) {"2026_day_5_part_1_and_2", b_part_1_and_2})) == OK);
-}
+static Case const TESTS[] = {
+  {"edge_cases", t_edge_cases},
+  {"part_1_and_2", t_part_1_and_2},
+};
+
+static Case const BENCHES[] = {
+  {"part_1_and_2", b_part_1_and_2},
+};
+
+Day const DAY_2026_5 = {
+  .name      = "2026_day_5",
+  .setup     = setup,
+  .teardown  = teardown,
+  .tests     = TESTS,
+  .n_tests   = ARRAY_LEN(TESTS),
+  .benches   = BENCHES,
+  .n_benches = ARRAY_LEN(BENCHES),
+};

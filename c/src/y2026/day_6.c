@@ -88,18 +88,23 @@ Once the lighting system is correctly positioned, what are the coordinates of th
  */
 // clang-format on
 
-#include <case.h>
+#include <harness.h>
 #include <stdint.h>
 #include <string.h>
 #include <util.h>
 
-static inline char const *read_input_once(void)
+static char *INPUT = NULL;  // Read by setup, freed by teardown.
+
+static void setup(void)
 {
-  static char const *INPUT = NULL;
-  if (INPUT == NULL) {
-    INPUT = read_file_as_string("inputs/2026/day_6.txt");
-  }
-  return INPUT;
+  // read_file_as_string returns a heap allocated arr; it is only const to callers.
+  INPUT = read_file_as_string("inputs/2026/day_6.txt");
+  REQUIRE_WITH_MSG(INPUT != NULL, "Cannot read inputs/2026/day_6.txt");
+}
+
+static void teardown(void)
+{
+  str_free(INPUT);
 }
 
 typedef struct
@@ -202,7 +207,7 @@ static int32_t sweep_coord(Link *links,
 }
 
 static void solve(
-  char const *input_str,
+  char *input_str,
   // Just learned now: The compiler will enforce at an array of at least 3
   // values with this static keyword. Not fool proof, but better than nothing.
   Placement placements[3],
@@ -213,7 +218,7 @@ static void solve(
   // Parse the graph from the string.
   Link *links = NULL;
   {
-    StrView input = sv_trim(sv_from_str((char *)input_str));
+    StrView input = sv_trim(sv_from_str(input_str));
     for (char *c = input.start; c < input.end;) {
       uint32_t left = 0;
       while (*c != '-') {
@@ -328,9 +333,7 @@ static void t_part_1_and_2(void)
   REQUIRE(middle_light == 6);
   REQUIRE(query_pos[0] == 12 && query_pos[1] == 22);
   // Input.
-  char const *input = read_input_once();
-  REQUIRE(input != NULL);
-  solve(input,
+  solve(INPUT,
         (Placement[3]) {(Placement) {.id = 1, .x = 47, .y = 30},
                         (Placement) {.id = 2, .x = 29, .y = 59},
                         (Placement) {.id = 3, .x = 56, .y = 35}},
@@ -343,11 +346,9 @@ static void t_part_1_and_2(void)
 
 static void b_part_1_and_2(void)
 {
-  char const *input = read_input_once();
-  REQUIRE(input != NULL);
   int32_t  query_pos[2] = {0};
   uint32_t middle_light = UINT32_MAX;
-  solve(input,
+  solve(INPUT,
         (Placement[3]) {(Placement) {.id = 1, .x = 47, .y = 30},
                         (Placement) {.id = 2, .x = 29, .y = 59},
                         (Placement) {.id = 3, .x = 56, .y = 35}},
@@ -358,8 +359,20 @@ static void b_part_1_and_2(void)
   black_box(query_pos);
 }
 
-void register_2026_day_6(Case **tests, Case **benches)
-{
-  REQUIRE(arr_push(*tests, ((Case) {"2026_day_6_part_1_and_2", t_part_1_and_2})) == OK);
-  REQUIRE(arr_push(*benches, ((Case) {"2026_day_6_part_1_and_2", b_part_1_and_2})) == OK);
-}
+static Case const TESTS[] = {
+  {"part_1_and_2", t_part_1_and_2},
+};
+
+static Case const BENCHES[] = {
+  {"part_1_and_2", b_part_1_and_2},
+};
+
+Day const DAY_2026_6 = {
+  .name      = "2026_day_6",
+  .setup     = setup,
+  .teardown  = teardown,
+  .tests     = TESTS,
+  .n_tests   = ARRAY_LEN(TESTS),
+  .benches   = BENCHES,
+  .n_benches = ARRAY_LEN(BENCHES),
+};

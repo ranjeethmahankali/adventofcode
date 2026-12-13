@@ -81,21 +81,26 @@ Analyze your list of IDs again. What do you get if you multiply together the thr
 #include <stdlib.h>
 #include <string.h>
 
-#include <case.h>
+#include <harness.h>
 #include <util.h>
 
-static inline char const *read_input_once(void)
+static char *INPUT = NULL;  // Read by setup, freed by teardown.
+
+static void setup(void)
 {
-  static char const *INPUT = NULL;
-  if (INPUT == NULL) {
-    INPUT = read_file_as_string("inputs/2026/day_1.txt");
-  }
-  return INPUT;
+  // read_file_as_string returns a heap allocated arr; it is only const to callers.
+  INPUT = read_file_as_string("inputs/2026/day_1.txt");
+  REQUIRE_WITH_MSG(INPUT != NULL, "Cannot read inputs/2026/day_1.txt");
 }
 
-static inline uint32_t *parse(char const *input_str)
+static void teardown(void)
 {
-  StrView input  = sv_from_str((char *)input_str);
+  str_free(INPUT);
+}
+
+static inline uint32_t *parse(char *input_str)
+{
+  StrView input  = sv_from_str(input_str);
   input          = sv_trim(input);
   uint32_t *nums = NULL;
   while (!sv_is_empty(input)) {
@@ -147,7 +152,7 @@ static int cmp_count_reverse(void const *a, void const *b)
   }
 }
 
-static void solve(char const *input_str, uint32_t output[2])
+static void solve(char *input_str, uint32_t output[2])
 {
   uint32_t       *nums     = parse(input_str);
   uint32_t const *nums_end = arr_end(nums);
@@ -193,7 +198,7 @@ static void solve(char const *input_str, uint32_t output[2])
   arr_free(nums);
 }
 
-static const char EXAMPLE[] =
+static char EXAMPLE[] =
   "57\n"
   "57\n"
   "55\n"
@@ -224,25 +229,33 @@ static void t_part_1_and_2(void)
     REQUIRE(output[0] == 186276 && output[1] == 193050);
   }
   {
-    char const *input = read_input_once();
-    REQUIRE(input != NULL);
     uint32_t output[2] = {0};
-    solve(input, output);
+    solve(INPUT, output);
     REQUIRE(output[0] == 392977760 && output[1] == 93999312);
   }
 }
 
 static void b_part_1_and_2(void)
 {
-  char const *input = read_input_once();
-  REQUIRE(input != NULL);
   uint32_t output[2] = {0};
-  solve(input, output);
+  solve(INPUT, output);
   black_box(output);
 }
 
-void register_2026_day_1(Case **tests, Case **benches)
-{
-  REQUIRE(arr_push(*tests, ((Case) {"2026_day_1_part_1_and_2", t_part_1_and_2})) == OK);
-  REQUIRE(arr_push(*benches, ((Case) {"2026_day_1_part_1_and_2", b_part_1_and_2})) == OK);
-}
+static Case const TESTS[] = {
+  {"part_1_and_2", t_part_1_and_2},
+};
+
+static Case const BENCHES[] = {
+  {"part_1_and_2", b_part_1_and_2},
+};
+
+Day const DAY_2026_1 = {
+  .name      = "2026_day_1",
+  .setup     = setup,
+  .teardown  = teardown,
+  .tests     = TESTS,
+  .n_tests   = ARRAY_LEN(TESTS),
+  .benches   = BENCHES,
+  .n_benches = ARRAY_LEN(BENCHES),
+};

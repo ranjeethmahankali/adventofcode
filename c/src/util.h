@@ -1,7 +1,7 @@
 #pragma once
 
 #if defined(_MSC_VER)
-#  include <intrin.h>  // __popcnt, __popcnt64
+#include <intrin.h>  // __popcnt, __popcnt64
 #endif
 #include <stdbool.h>
 #include <stddef.h>
@@ -159,6 +159,13 @@ Status _arr_remove_impl(void *ptr, size_t const idx, size_t const elemsize);
      : ALLOC_FAILED)
 
 /**
+ * Same as arr_push, but without a value. The memory is uninitialized. Returns the pointer
+ * to the new item. If allocation failed, returns NULL.
+ */
+#define arr_push_uninit(ptr) \
+  (((ptr) = _arr_grow(ptr, sizeof *(ptr))) ? ((ptr) + _arr_header((ptr))->count++) : NULL)
+
+/**
  * Get a pointer pointing past the end of the array.
  */
 #define arr_end(ptr) (ptr) + arr_len((ptr))
@@ -290,10 +297,11 @@ static inline void _que_pushed_back(void *ptr)
 
 /**
  * Push the new value to the back of the queue. Status is returned indicating whether the
- * operation was successful. Only allocates (out of line) when the queue is missing or full.
+ * operation was successful. Only allocates (out of line) when the queue is missing or
+ * full.
  */
-#define que_push(ptr, val)                                                     \
-  ((_que_has_room((ptr)) || ((ptr) = _que_push_grow((ptr), sizeof *(ptr))))    \
+#define que_push(ptr, val)                                                    \
+  ((_que_has_room((ptr)) || ((ptr) = _que_push_grow((ptr), sizeof *(ptr))))   \
      ? ((ptr)[_que_header((ptr))->back] = (val), _que_pushed_back((ptr)), OK) \
      : ALLOC_FAILED)
 
@@ -696,4 +704,4 @@ char *_str_push_sv_impl(char *ptr, StrView sv);
 
 // ========== File ==========
 
-char const *read_file_as_string(char const *path);
+char *read_file_as_string(char const *path);

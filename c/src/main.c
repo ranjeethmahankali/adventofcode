@@ -7,11 +7,9 @@
 #include <string.h>
 #include <time.h>
 
-#include "case.h"
+#include "days.h"
+#include "harness.h"
 #include "util.h"
-
-void register_2021(Case **tests, Case **benches);
-void register_2026(Case **tests, Case **benches);
 
 static char const USAGE[] =
   "Usage: aoc_c [--test] [--bench] [FILTER]...\n"
@@ -27,11 +25,23 @@ static char const USAGE[] =
   "  A case runs if its name contains any FILTER, e.g. `2026`, `2026_day4` or\n"
   "  `2026_day4_part_1`. With no filters, every case runs.\n";
 
-/** Whether the name contains any of the filters. No filters select everything. */
-static bool is_selected(char **filters, size_t n_filters, char const *name)
+/** The name shown to users and matched by filters: the day's name, '_', the case's name.
+ */
+static char const *full_name(char *buf, size_t size, Day const *day, Case const *c)
+{
+  int const len = snprintf(buf, size, "%s_%s", day->name, c->name);
+  REQUIRE_WITH_MSG(len >= 0 && (size_t)len < size, "Case name too long");
+  return buf;
+}
+
+/** Whether the case's full name contains any of the filters. No filters select
+ * everything. */
+static bool is_selected(char **filters, size_t n_filters, Day const *day, Case const *c)
 {
   if (n_filters == 0)
     return true;
+  char name[128];
+  full_name(name, sizeof name, day, c);
   for (size_t i = 0; i < n_filters; ++i) {
     if (strstr(name, filters[i]) != NULL)
       return true;
@@ -39,22 +49,62 @@ static bool is_selected(char **filters, size_t n_filters, char const *name)
   return false;
 }
 
-/** The selected cases from `all`, in registration order. */
-static Case *select_cases(Case *all, char **filters, size_t n_filters)
+/** The length of the longest full name among the selected cases, or -1 if none are. */
+static int selected_width(char      **filters,
+                          size_t      n_filters,
+                          Day const  *day,
+                          Case const *cases,
+                          size_t      n)
 {
-  Case *out = NULL;
-  for (size_t i = 0; i < arr_len(all); ++i) {
-    if (is_selected(filters, n_filters, all[i].name) && arr_push(out, all[i]) != OK) {
-      fprintf(stderr, "error: out of memory\n");
-      exit(1);
+  int width = -1;
+  for (size_t i = 0; i < n; ++i) {
+    if (is_selected(filters, n_filters, day, &cases[i])) {
+      int const len = (int)(strlen(day->name) + 1 + strlen(cases[i].name));
+      if (len > width)
+        width = len;
     }
   }
-  return out;
+  return width;
+}
+
+/**
+ * Prints the case's full name padded to `width` and flushes, so that if the case aborts,
+ * the error message appears right after the name of the case that caused it.
+ */
+static void print_name(Day const *day, Case const *c, int width)
+{
+  char name[128];
+  printf("%-*s  ", width, full_name(name, sizeof name, day, c));
+  fflush(stdout);
+}
+
+/** Runs the selected tests, day by day, printing each name and then PASS. */
+static void run_selected_tests(char **filters, size_t n_filters, int width)
+{
+  printf("\n=============== Tests ===============\n");
+  for (size_t d = 0; d < ARRAY_LEN(DAYS); ++d) {
+    Day const *day = DAYS[d];
+    if (selected_width(filters, n_filters, day, day->tests, day->n_tests) < 0)
+      continue;
+    if (day->setup)
+      day->setup();
+    for (size_t i = 0; i < day->n_tests; ++i) {
+      Case const *c = &day->tests[i];
+      if (!is_selected(filters, n_filters, day, c))
+        continue;
+      print_name(day, c, width);
+      c->run();
+      printf("PASS\n");
+    }
+    if (day->teardown)
+      day->teardown();
+  }
+  printf("\n");
 }
 
 #ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  include <windows.h>
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
 
 static uint64_t now_ns(void)
 {
@@ -76,7 +126,9 @@ static uint64_t now_ns(void)
 static UINT g_old_console_cp;
 
 static void restore_console_cp(void)
-{ SetConsoleOutputCP(g_old_console_cp); }
+{
+  SetConsoleOutputCP(g_old_console_cp);
+}
 
 static void use_utf8_console(void)
 {
@@ -126,15 +178,34 @@ static void print_separator(int len)
   putchar('\n');
 }
 
-/** The length of the year at the start of a case name, e.g. 4 for "2026_day_4_part_1". */
+/** The length of the year at the start of a day's name, e.g. 4 for "2026_day_4". */
 static size_t year_len(char const *name)
-{ return strcspn(name, "_"); }
+{
+  return strcspn(name, "_");
+}
 
-/** Whether two cases belong to the same year. */
-static bool same_year(Case const *a, Case const *b)
+/** Whether two days belong to the same year. */
+static bool same_year(Day const *a, Day const *b)
 {
   size_t const n = year_len(a->name);
   return n == year_len(b->name) && strncmp(a->name, b->name, n) == 0;
+}
+
+/** Prints the subtotal row for the year of `day`, between two separators. */
+static void print_subtotal(Day const *day,
+                           uint64_t   total_min,
+                           uint64_t   total_median,
+                           int        width,
+                           int        separator_len)
+{
+  print_separator(separator_len);
+  int const n = (int)year_len(day->name);
+  printf("%.*s%-*s  ", n, day->name, width - n, " total");
+  print_duration(total_min);
+  printf("  ");
+  print_duration(total_median);
+  printf("\n");
+  print_separator(separator_len);
 }
 
 static int cmp_u64(void const *a, void const *b)
@@ -143,7 +214,8 @@ static int cmp_u64(void const *a, void const *b)
   return (x > y) - (x < y);
 }
 
-static void run_benches(Case *cases, int width)
+/** Runs the selected benches, day by day, with a subtotal row after each year. */
+static void run_selected_benches(char **filters, size_t n_filters, int width)
 {
   printf("\n============== Benches ==============\n");
   /* A bench keeps running until it has used this much time (but always runs at least
@@ -156,45 +228,54 @@ static void run_benches(Case *cases, int width)
   int const separator_len = width + 2 + 10 + 2 + 10 + 2 + 6;
   print_separator(separator_len);
   uint64_t *times = NULL;
-  // Sums of the min and median times of the current year's benches.
-  uint64_t total_min = 0, total_median = 0;
-  for (size_t i = 0; i < arr_len(cases); ++i) {
-    print_case_name(&cases[i], width);
-    cases[i].run();  // Warm-up.
-    arr_clear(times);
-    uint64_t const start = now_ns();
-    while (arr_is_empty(times) ||
-           (now_ns() - start < BENCH_TIME_NS && arr_len(times) < BENCH_MAX_RUNS)) {
-      uint64_t const t = now_ns();
-      cases[i].run();
-      uint64_t const elapsed = now_ns() - t;
-      if (arr_push(times, elapsed) != OK) {
-        fprintf(stderr, "error: out of memory\n");
-        exit(1);
-      }
-    }
-    qsort(times, arr_len(times), sizeof *times, cmp_u64);
-    uint64_t const min = times[0], median = times[arr_len(times) / 2];
-    print_duration(min);
-    printf("  ");
-    print_duration(median);
-    printf("  %6zu\n", arr_len(times));
-    total_min += min;
-    total_median += median;
-    // Cases are registered year by year, so a year ends where the next case's year
-    // differs.
-    if (i + 1 == arr_len(cases) || !same_year(&cases[i], &cases[i + 1])) {
-      print_separator(separator_len);
-      int const n = (int)year_len(cases[i].name);
-      printf("%.*s%-*s  ", n, cases[i].name, width - n, " total");
-      print_duration(total_min);
-      printf("  ");
-      print_duration(total_median);
-      printf("\n");
-      print_separator(separator_len);
+  // A day of the year being totalled, and the sums of the min and median times of that
+  // year's benches so far. NULL until the first selected bench.
+  Day const *year_day  = NULL;
+  uint64_t   total_min = 0, total_median = 0;
+  for (size_t d = 0; d < ARRAY_LEN(DAYS); ++d) {
+    Day const *day = DAYS[d];
+    if (selected_width(filters, n_filters, day, day->benches, day->n_benches) < 0)
+      continue;
+    // Days are listed year by year, so a year ends where the next day's year differs.
+    if (year_day != NULL && !same_year(year_day, day)) {
+      print_subtotal(year_day, total_min, total_median, width, separator_len);
       total_min = total_median = 0;
     }
+    year_day = day;
+    if (day->setup)
+      day->setup();
+    for (size_t i = 0; i < day->n_benches; ++i) {
+      Case const *c = &day->benches[i];
+      if (!is_selected(filters, n_filters, day, c))
+        continue;
+      print_name(day, c, width);
+      c->run();  // Warm-up.
+      arr_clear(times);
+      uint64_t const start = now_ns();
+      while (arr_is_empty(times) ||
+             (now_ns() - start < BENCH_TIME_NS && arr_len(times) < BENCH_MAX_RUNS)) {
+        uint64_t const t = now_ns();
+        c->run();
+        uint64_t const elapsed = now_ns() - t;
+        if (arr_push(times, elapsed) != OK) {
+          fprintf(stderr, "error: out of memory\n");
+          exit(1);
+        }
+      }
+      qsort(times, arr_len(times), sizeof *times, cmp_u64);
+      uint64_t const min = times[0], median = times[arr_len(times) / 2];
+      print_duration(min);
+      printf("  ");
+      print_duration(median);
+      printf("  %6zu\n", arr_len(times));
+      total_min += min;
+      total_median += median;
+    }
+    if (day->teardown)
+      day->teardown();
   }
+  if (year_day != NULL)
+    print_subtotal(year_day, total_min, total_median, width, separator_len);
   arr_free(times);
   printf("\n");
 }
@@ -230,27 +311,27 @@ int main(int argc, char **argv)
   if (!tests && !benches)
     tests = benches = true;
 
-  Case *all_tests = NULL, *all_benches = NULL;
-  register_2021(&all_tests, &all_benches);
-  register_2026(&all_tests, &all_benches);
-
-  Case *selected_tests   = tests ? select_cases(all_tests, filters, n_filters) : NULL;
-  Case *selected_benches = benches ? select_cases(all_benches, filters, n_filters) : NULL;
-  if (arr_is_empty(selected_tests) && arr_is_empty(selected_benches)) {
+  // The widest selected name of each kind, or -1 if none of that kind are selected.
+  int test_width = -1, bench_width = -1;
+  for (size_t d = 0; d < ARRAY_LEN(DAYS); ++d) {
+    Day const *day = DAYS[d];
+    if (tests) {
+      int const w = selected_width(filters, n_filters, day, day->tests, day->n_tests);
+      test_width  = w > test_width ? w : test_width;
+    }
+    if (benches) {
+      int const w = selected_width(filters, n_filters, day, day->benches, day->n_benches);
+      bench_width = w > bench_width ? w : bench_width;
+    }
+  }
+  if (test_width < 0 && bench_width < 0) {
     fprintf(stderr, "error: no tests or benches match the given filters\n");
     return 1;
   }
-  int const test_width  = case_name_width(selected_tests, arr_len(selected_tests));
-  int const bench_width = case_name_width(selected_benches, arr_len(selected_benches));
-  int const width       = test_width > bench_width ? test_width : bench_width;
-  if (!arr_is_empty(selected_tests))
-    run_tests(selected_tests, arr_len(selected_tests), width);
-  if (!arr_is_empty(selected_benches))
-    run_benches(selected_benches, width);
-
-  arr_free(all_tests);
-  arr_free(all_benches);
-  arr_free(selected_tests);
-  arr_free(selected_benches);
+  int const width = test_width > bench_width ? test_width : bench_width;
+  if (test_width >= 0)
+    run_selected_tests(filters, n_filters, width);
+  if (bench_width >= 0)
+    run_selected_benches(filters, n_filters, width);
   return 0;
 }

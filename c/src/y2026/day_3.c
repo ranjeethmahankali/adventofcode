@@ -161,19 +161,24 @@ Analyze your map again. Allowing for rotated squares, how many squares does the 
  */
 // clang-format on
 
-#include <case.h>
+#include <harness.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 #include <util.h>
 
-static inline char const *read_input_once(void)
+static char *INPUT = NULL;  // Read by setup, freed by teardown.
+
+static void setup(void)
 {
-  static char const *INPUT = NULL;
-  if (INPUT == NULL) {
-    INPUT = read_file_as_string("inputs/2026/day_3.txt");
-  }
-  return INPUT;
+  // read_file_as_string returns a heap allocated arr; it is only const to callers.
+  INPUT = read_file_as_string("inputs/2026/day_3.txt");
+  REQUIRE_WITH_MSG(INPUT != NULL, "Cannot read inputs/2026/day_3.txt");
+}
+
+static void teardown(void)
+{
+  str_free(INPUT);
 }
 
 typedef struct
@@ -190,9 +195,9 @@ typedef struct
   uint32_t    rows;
 } Forest;
 
-static Forest forest_parse(char const *input_str)
+static Forest forest_parse(char *input_str)
 {
-  StrView        input = sv_trim(sv_from_str((char *)input_str));
+  StrView        input = sv_trim(sv_from_str(input_str));
   size_t const   len   = sv_len(input);
   char const    *end   = input.start + len;
   char          *found = (char *)memchr(input.start, '\n', len);
@@ -227,7 +232,7 @@ static void forest_free(Forest *f)
   arr_free(f->trees);
 }
 
-static uint32_t part_1(char const *input_str)
+static uint32_t part_1(char *input_str)
 {
   Forest   f            = forest_parse(input_str);
   uint32_t square_count = 0;
@@ -255,7 +260,7 @@ static uint32_t part_1(char const *input_str)
   return square_count;
 }
 
-static uint32_t part_2(char const *input_str)
+static uint32_t part_2(char *input_str)
 {
   Forest   f            = forest_parse(input_str);
   uint32_t square_count = 0;
@@ -339,9 +344,7 @@ static void t_part_1(void)
                        "#####\n"
                        "#####\n"
                        "#####\n"));
-  char const *input = read_input_once();
-  REQUIRE(input != NULL);
-  REQUIRE(part_1(input) == 340);
+  REQUIRE(part_1(INPUT) == 340);
 }
 
 static void t_part_2(void)
@@ -394,31 +397,37 @@ static void t_part_2(void)
                         "#######\n"
                         "#######\n"
                         "#######\n"));
-  char const *input = read_input_once();
-  REQUIRE(input != NULL);
-  REQUIRE(part_2(input) == 1353);
+  REQUIRE(part_2(INPUT) == 1353);
 }
 
 static void b_part_1(void)
 {
-  char const *input = read_input_once();
-  REQUIRE(input != NULL);
-  uint32_t answer = part_1(input);
+  uint32_t answer = part_1(INPUT);
   black_box(&answer);
 }
 
 static void b_part_2(void)
 {
-  char const *input = read_input_once();
-  REQUIRE(input != NULL);
-  uint32_t answer = part_2(input);
+  uint32_t answer = part_2(INPUT);
   black_box(&answer);
 }
 
-void register_2026_day_3(Case **tests, Case **benches)
-{
-  REQUIRE(arr_push(*tests, ((Case) {"2026_day_3_part_1", t_part_1})) == OK);
-  REQUIRE(arr_push(*benches, ((Case) {"2026_day_3_part_1", b_part_1})) == OK);
-  REQUIRE(arr_push(*tests, ((Case) {"2026_day_3_part_2", t_part_2})) == OK);
-  REQUIRE(arr_push(*benches, ((Case) {"2026_day_3_part_2", b_part_2})) == OK);
-}
+static Case const TESTS[] = {
+  {"part_1", t_part_1},
+  {"part_2", t_part_2},
+};
+
+static Case const BENCHES[] = {
+  {"part_1", b_part_1},
+  {"part_2", b_part_2},
+};
+
+Day const DAY_2026_3 = {
+  .name      = "2026_day_3",
+  .setup     = setup,
+  .teardown  = teardown,
+  .tests     = TESTS,
+  .n_tests   = ARRAY_LEN(TESTS),
+  .benches   = BENCHES,
+  .n_benches = ARRAY_LEN(BENCHES),
+};

@@ -53,9 +53,9 @@
 // directory, the repository root. Put it in BUILD_DIR instead. The trailing slash makes
 // /Fo a directory, so the object is named after the source: build/nob.obj.
 #if defined(_MSC_VER) && !defined(__clang__)
-#  define NOB_REBUILD_URSELF(binary_path, source_path)               \
-    "cl.exe", "/nologo", nob_temp_sprintf("/Fe:%s", (binary_path)), \
-      nob_temp_sprintf("/Fo:%s/", BUILD_DIR), source_path
+#define NOB_REBUILD_URSELF(binary_path, source_path)              \
+  "cl.exe", "/nologo", nob_temp_sprintf("/Fe:%s", (binary_path)), \
+    nob_temp_sprintf("/Fo:%s/", BUILD_DIR), source_path
 #endif
 
 #define NOB_IMPLEMENTATION
@@ -67,19 +67,19 @@
 // Clang targeting Windows also defines _MSC_VER, but nob.h rebuilds itself with clang
 // then, so only real MSVC counts.
 #if defined(_MSC_VER) && !defined(__clang__)
-#  define USE_MSVC 1
-#  define OBJ_EXT ".obj"
+#define USE_MSVC 1
+#define OBJ_EXT ".obj"
 #else
-#  define USE_MSVC 0
-#  define OBJ_EXT ".o"
+#define USE_MSVC 0
+#define OBJ_EXT ".o"
 #endif
 
 // Without the suffix nob_needs_rebuild() would look for a file that never exists, and
 // relink every run.
 #ifdef _WIN32
-#  define EXE_EXT ".exe"
+#define EXE_EXT ".exe"
 #else
-#  define EXE_EXT ""
+#define EXE_EXT ""
 #endif
 
 typedef struct
@@ -291,19 +291,13 @@ static bool build(Target const *t, Paths const *headers)
     // Linking through cl.exe rather than link.exe, so the linker next to cl.exe is used
     // and not some other `link` on PATH (Git Bash has one). /LTCG finishes the /GL code
     // generation; the math functions are in the C runtime, so there is no -lm.
-    nob_cmd_append(
-      &cmd, "cl.exe", "/nologo", nob_temp_sprintf("/Fe:%s", t->binary));
+    nob_cmd_append(&cmd, "cl.exe", "/nologo", nob_temp_sprintf("/Fe:%s", t->binary));
     nob_da_append_many(&cmd, objs.items, objs.count);
     nob_cmd_append(&cmd, "/link", "/LTCG");
 #else
     // See the top of this file for -flto and -Wno-stringop-overflow.
-    nob_cmd_append(&cmd,
-                   "cc",
-                   "-O3",
-                   "-flto=auto",
-                   "-Wno-stringop-overflow",
-                   "-o",
-                   t->binary);
+    nob_cmd_append(
+      &cmd, "cc", "-O3", "-flto=auto", "-Wno-stringop-overflow", "-o", t->binary);
     nob_da_append_many(&cmd, objs.items, objs.count);
     nob_cmd_append(&cmd, "-lm");
 #endif
@@ -322,7 +316,8 @@ int main(int argc, char **argv)
   nob_cmd_append(&self, NOB_REBUILD_URSELF(argv[0], SELF));
 
   Target aoc   = {.name = "solutions", .binary = BUILD_DIR "/release/aoc_c" EXE_EXT};
-  Target tests = {.name = "unit tests", .binary = BUILD_DIR "/release/_run_tests" EXE_EXT};
+  Target tests = {.name   = "unit tests",
+                  .binary = BUILD_DIR "/release/_run_tests" EXE_EXT};
   if (!nob_mkdir_if_not_exists(BUILD_DIR) || !nob_mkdir_if_not_exists(OBJ_DIR) ||
       !nob_mkdir_if_not_exists(BUILD_DIR "/release"))
     return 1;

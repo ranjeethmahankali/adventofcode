@@ -44,23 +44,28 @@ power consumption of the submarine? (Be sure to represent your answer in decimal
 */
 // clang-format on
 
-#include <case.h>
+#include <harness.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <util.h>
 
-static inline char const *read_input_once(void)
+static char *INPUT = NULL;  // Read by setup, freed by teardown.
+
+static void setup(void)
 {
-  static char const *INPUT = NULL;
-  if (INPUT == NULL) {
-    INPUT = read_file_as_string("inputs/2021/day_3.txt");
-  }
-  return INPUT;
+  // read_file_as_string returns a heap allocated arr; it is only const to callers.
+  INPUT = read_file_as_string("inputs/2021/day_3.txt");
+  REQUIRE_WITH_MSG(INPUT != NULL, "Cannot read inputs/2021/day_3.txt");
 }
 
-static uint32_t part_1(char const *input_str)
+static void teardown(void)
 {
-  StrView input   = sv_trim(sv_from_str((char *)input_str));
+  str_free(INPUT);
+}
+
+static uint32_t part_1(char *input_str)
+{
+  StrView input   = sv_trim(sv_from_str(input_str));
   char   *newline = sv_find(input, '\n');
   REQUIRE(newline != NULL);
   size_t const cols = (size_t)(newline - input.start);
@@ -109,9 +114,9 @@ static int cmp_u32(void const *a, void const *b)
   }
 }
 
-static uint32_t part_2(char const *input_str)
+static uint32_t part_2(char *input_str)
 {
-  StrView input = sv_trim(sv_from_str((char *)input_str));
+  StrView input = sv_trim(sv_from_str(input_str));
   size_t  cols  = 0;
   {
     char *newline = sv_find(input, '\n');
@@ -179,7 +184,7 @@ static uint32_t part_2(char const *input_str)
   return oxygen * co2;
 }
 
-static const char *EXAMPLE =
+static char EXAMPLE[] =
   "00100\n"
   "11110\n"
   "10110\n"
@@ -196,37 +201,43 @@ static const char *EXAMPLE =
 static void t_part_1(void)
 {
   REQUIRE(198 == part_1(EXAMPLE));
-  char const *input = read_input_once();
-  REQUIRE(738234 == part_1(input));
+  REQUIRE(738234 == part_1(INPUT));
 }
 
 static void t_part_2(void)
 {
   REQUIRE(230 == part_2(EXAMPLE));
-  char const *input = read_input_once();
-  REQUIRE(3969126 == part_2(input));
+  REQUIRE(3969126 == part_2(INPUT));
 }
 
 static void b_part_1(void)
 {
-  char const *input = read_input_once();
-  REQUIRE(input != NULL);
-  uint32_t answer = part_1(input);
+  uint32_t answer = part_1(INPUT);
   black_box(&answer);
 }
 
 static void b_part_2(void)
 {
-  char const *input = read_input_once();
-  REQUIRE(input != NULL);
-  uint32_t answer = part_2(input);
+  uint32_t answer = part_2(INPUT);
   black_box(&answer);
 }
 
-void register_2021_day_3(Case **tests, Case **benches)
-{
-  REQUIRE(arr_push(*tests, ((Case) {"2021_day_3_part_1", t_part_1})) == OK);
-  REQUIRE(arr_push(*tests, ((Case) {"2021_day_3_part_2", t_part_2})) == OK);
-  REQUIRE(arr_push(*benches, ((Case) {"2021_day_3_part_1", b_part_1})) == OK);
-  REQUIRE(arr_push(*benches, ((Case) {"2021_day_3_part_2", b_part_2})) == OK);
-}
+static Case const TESTS[] = {
+  {"part_1", t_part_1},
+  {"part_2", t_part_2},
+};
+
+static Case const BENCHES[] = {
+  {"part_1", b_part_1},
+  {"part_2", b_part_2},
+};
+
+Day const DAY_2021_3 = {
+  .name      = "2021_day_3",
+  .setup     = setup,
+  .teardown  = teardown,
+  .tests     = TESTS,
+  .n_tests   = ARRAY_LEN(TESTS),
+  .benches   = BENCHES,
+  .n_benches = ARRAY_LEN(BENCHES),
+};

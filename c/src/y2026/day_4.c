@@ -91,19 +91,24 @@ What is the fewest number of instructions required to reprint the single giant b
  */
 // clang-format on
 
-#include <case.h>
+#include <harness.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 #include <util.h>
 
-static inline char const *read_input_once(void)
+static char *INPUT = NULL;  // Read by setup, freed by teardown.
+
+static void setup(void)
 {
-  static char const *INPUT = NULL;
-  if (INPUT == NULL) {
-    INPUT = read_file_as_string("inputs/2026/day_4.txt");
-  }
-  return INPUT;
+  // read_file_as_string returns a heap allocated arr; it is only const to callers.
+  INPUT = read_file_as_string("inputs/2026/day_4.txt");
+  REQUIRE_WITH_MSG(INPUT != NULL, "Cannot read inputs/2026/day_4.txt");
+}
+
+static void teardown(void)
+{
+  str_free(INPUT);
 }
 
 static uint32_t find_cycle(StrView input, char **pattern_buf)
@@ -143,9 +148,9 @@ static uint32_t find_cycle(StrView input, char **pattern_buf)
   return cycle_size;
 }
 
-static uint32_t part_1(char const *input_str)
+static uint32_t solve(char *input_str)
 {
-  StrView  input       = sv_trim(sv_from_str((char *)input_str));
+  StrView  input       = sv_trim(sv_from_str(input_str));
   uint32_t total       = 0;
   char    *pattern_buf = NULL;
   while (!sv_is_empty(input)) {
@@ -156,9 +161,9 @@ static uint32_t part_1(char const *input_str)
   return total;
 }
 
-static uint32_t part_2(char const *input_str)
+static uint32_t part_2(char *input_str)
 {
-  StrView input = sv_trim(sv_from_str((char *)input_str));
+  StrView input = sv_trim(sv_from_str(input_str));
   char   *code  = NULL;
   Status  ret   = arr_reserve(code, sv_len(input));
   REQUIRE(ret == OK);
@@ -174,17 +179,15 @@ static uint32_t part_2(char const *input_str)
   return output;
 }
 
-static void t_part_1(void)
+static void t_solve(void)
 {
-  REQUIRE(16 == part_1("rgbrgbrgbr\n"
-                       "?rv\n"
-                       "o??v???y\n"
-                       "??bg?v??\n"
-                       "??b?????\n"
-                       "???\n"));
-  char const *input = read_input_once();
-  REQUIRE(input != NULL);
-  REQUIRE(part_1(input) == 8076);
+  REQUIRE(16 == solve("rgbrgbrgbr\n"
+                      "?rv\n"
+                      "o??v???y\n"
+                      "??bg?v??\n"
+                      "??b?????\n"
+                      "???\n"));
+  REQUIRE(solve(INPUT) == 8076);
 }
 
 static void t_part_2(void)
@@ -203,31 +206,37 @@ static void t_part_2(void)
                        "??\n"
                        "?????\n"
                        "?r??v?r\n"));
-  char const *input = read_input_once();
-  REQUIRE(input != NULL);
-  REQUIRE(part_2(input) == 1520);
+  REQUIRE(part_2(INPUT) == 1520);
 }
 
-static void b_part_1(void)
+static void b_solve(void)
 {
-  char const *input = read_input_once();
-  REQUIRE(input != NULL);
-  uint32_t answer = part_1(input);
+  uint32_t answer = solve(INPUT);
   black_box(&answer);
 }
 
 static void b_part_2(void)
 {
-  char const *input = read_input_once();
-  REQUIRE(input != NULL);
-  uint32_t answer = part_2(input);
+  uint32_t answer = part_2(INPUT);
   black_box(&answer);
 }
 
-void register_2026_day_4(Case **tests, Case **benches)
-{
-  REQUIRE(arr_push(*tests, ((Case) {"2026_day_4_part_1", t_part_1})) == OK);
-  REQUIRE(arr_push(*benches, ((Case) {"2026_day_4_part_1", b_part_1})) == OK);
-  REQUIRE(arr_push(*tests, ((Case) {"2026_day_4_part_2", t_part_2})) == OK);
-  REQUIRE(arr_push(*benches, ((Case) {"2026_day_4_part_2", b_part_2})) == OK);
-}
+static Case const TESTS[] = {
+  {"part_1", t_solve},
+  {"part_2", t_part_2},
+};
+
+static Case const BENCHES[] = {
+  {"part_1", b_solve},
+  {"part_2", b_part_2},
+};
+
+Day const DAY_2026_4 = {
+  .name      = "2026_day_4",
+  .setup     = setup,
+  .teardown  = teardown,
+  .tests     = TESTS,
+  .n_tests   = ARRAY_LEN(TESTS),
+  .benches   = BENCHES,
+  .n_benches = ARRAY_LEN(BENCHES),
+};

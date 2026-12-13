@@ -96,17 +96,22 @@ Consider sums of a three-measurement sliding window. How many sums are larger th
 */
 // clang-format on
 
-#include <case.h>
+#include <harness.h>
 #include <stdint.h>
 #include <util.h>
 
-static inline char const *read_input_once(void)
+static char *INPUT = NULL;  // Read by setup, freed by teardown.
+
+static void setup(void)
 {
-  static char const *INPUT = NULL;
-  if (INPUT == NULL) {
-    INPUT = read_file_as_string("inputs/2021/day_1.txt");
-  }
-  return INPUT;
+  // read_file_as_string returns a heap allocated arr; it is only const to callers.
+  INPUT = read_file_as_string("inputs/2021/day_1.txt");
+  REQUIRE_WITH_MSG(INPUT != NULL, "Cannot read inputs/2021/day_1.txt");
+}
+
+static void teardown(void)
+{
+  str_free(INPUT);
 }
 
 static inline uint32_t parse_integer(StrView line)
@@ -118,9 +123,9 @@ static inline uint32_t parse_integer(StrView line)
   return n;
 }
 
-static uint32_t part_1(char const *input_str)
+static uint32_t part_1(char *input_str)
 {
-  StrView  input = sv_trim(sv_from_str((char *)input_str));
+  StrView  input = sv_trim(sv_from_str(input_str));
   StrView  line  = sv_split_line(&input);
   uint32_t value = parse_integer(line);
   uint32_t count = 0;
@@ -149,9 +154,9 @@ static inline uint32_t ring_push(Ring *ring, uint32_t value)
   return old;
 }
 
-static uint32_t part_2(char const *input_str)
+static uint32_t part_2(char *input_str)
 {
-  StrView  input = sv_trim(sv_from_str((char *)input_str));
+  StrView  input = sv_trim(sv_from_str(input_str));
   StrView  line  = {0};
   Ring     ring  = {0};
   uint32_t sum   = 0;
@@ -185,9 +190,7 @@ static void t_part_1(void)
                       "269\n"
                       "260\n"
                       "263\n"));
-  char const *input = read_input_once();
-  REQUIRE(input != NULL);
-  REQUIRE(1529 == part_1(input));
+  REQUIRE(1529 == part_1(INPUT));
 }
 
 static void t_part_2(void)
@@ -202,31 +205,37 @@ static void t_part_2(void)
                       "269\n"
                       "260\n"
                       "263\n"));
-  char const *input = read_input_once();
-  REQUIRE(input != NULL);
-  REQUIRE(1567 == part_2(input));
+  REQUIRE(1567 == part_2(INPUT));
 }
 
 static void b_part_1(void)
 {
-  char const *input = read_input_once();
-  REQUIRE(input != NULL);
-  uint32_t answer = part_1(input);
+  uint32_t answer = part_1(INPUT);
   black_box(&answer);
 }
 
 static void b_part_2(void)
 {
-  char const *input = read_input_once();
-  REQUIRE(input != NULL);
-  uint32_t answer = part_2(input);
+  uint32_t answer = part_2(INPUT);
   black_box(&answer);
 }
 
-void register_2021_day_1(Case **tests, Case **benches)
-{
-  REQUIRE(arr_push(*tests, ((Case) {"2021_day_1_part_1", t_part_1})) == OK);
-  REQUIRE(arr_push(*tests, ((Case) {"2021_day_1_part_2", t_part_2})) == OK);
-  REQUIRE(arr_push(*benches, ((Case) {"2021_day_1_part_1", b_part_1})) == OK);
-  REQUIRE(arr_push(*benches, ((Case) {"2021_day_1_part_2", b_part_2})) == OK);
-}
+static Case const TESTS[] = {
+  {"part_1", t_part_1},
+  {"part_2", t_part_2},
+};
+
+static Case const BENCHES[] = {
+  {"part_1", b_part_1},
+  {"part_2", b_part_2},
+};
+
+Day const DAY_2021_1 = {
+  .name      = "2021_day_1",
+  .setup     = setup,
+  .teardown  = teardown,
+  .tests     = TESTS,
+  .n_tests   = ARRAY_LEN(TESTS),
+  .benches   = BENCHES,
+  .n_benches = ARRAY_LEN(BENCHES),
+};

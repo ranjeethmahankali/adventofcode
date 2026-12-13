@@ -6,7 +6,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "case.h"
+#include "harness.h"
 
 #include <inttypes.h>
 
@@ -551,7 +551,7 @@ void test_arr_remove_range(void)
 
 void test_arr_pop(void)
 {
-  double *arr = NULL;
+  double *arr   = NULL;
   double  value = 0.0;
   // Test pop from empty array (should fail)
   Status result = arr_pop(arr, &value);
@@ -588,7 +588,7 @@ void test_arr_pop(void)
   REQUIRE_WITH_MSG(result == OUT_OF_BOUNDS, "Pop from empty array should fail");
   arr_free(arr);
   // Test with different data types
-  int *int_arr = NULL;
+  int *int_arr   = NULL;
   int  int_value = 0;
   REQUIRE_WITH_MSG(arr_push(int_arr, 42) == OK, "Int push should succeed");
   REQUIRE_WITH_MSG(arr_push(int_arr, 99) == OK, "Int push should succeed");
@@ -4666,7 +4666,8 @@ void test_str_push_sv_self(void)
 {
   char *s = NULL;
   REQUIRE(str_push_str(s, "abc") == OK);
-  REQUIRE(str_push_sv(s, sv_from_str(s)) == OK);  // The view lives in the buffer being grown.
+  REQUIRE(str_push_sv(s, sv_from_str(s)) ==
+          OK);  // The view lives in the buffer being grown.
   REQUIRE(strcmp(s, "abcabc") == 0);
   REQUIRE(str_push_sv(s, sv_slice(sv_from_str(s), 1, 3)) == OK);  // A view inside it.
   REQUIRE(strcmp(s, "abcabcbc") == 0);

@@ -1,4 +1,4 @@
-#include "case.h"
+#include "harness.h"
 
 #include <stdio.h>
 #include <string.h>

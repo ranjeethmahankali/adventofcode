@@ -115,18 +115,23 @@ Add 100000000000000 to your password start. What is the new password?
 */
 // clang-format on
 
-#include <case.h>
+#include <harness.h>
 #include <stdint.h>
 #include <string.h>
 #include <util.h>
 
-static inline char const *read_input_once(void)
+static char *INPUT = NULL;  // Read by setup, freed by teardown.
+
+static void setup(void)
 {
-  static char const *INPUT = NULL;
-  if (INPUT == NULL) {
-    INPUT = read_file_as_string("inputs/2026/day_8.txt");
-  }
-  return INPUT;
+  // read_file_as_string returns a heap allocated arr; it is only const to callers.
+  INPUT = read_file_as_string("inputs/2026/day_8.txt");
+  REQUIRE_WITH_MSG(INPUT != NULL, "Cannot read inputs/2026/day_8.txt");
+}
+
+static void teardown(void)
+{
+  str_free(INPUT);
 }
 
 static inline uint64_t parse_integer(StrView s)
@@ -159,10 +164,10 @@ static inline uint64_t isqrt(uint64_t n)
   return ans;
 }
 
-static char *solve(char const *input_str, uint64_t password_start)
+static char *solve(char *input_str, uint64_t password_start)
 {
   // Parse input.
-  StrView input = sv_trim(sv_from_str((char *)input_str));
+  StrView input = sv_trim(sv_from_str(input_str));
   sv_split_at_delim(&input, ':');
   StrView seed = sv_trim_left(sv_split_line(&input));
   sv_split_at_delim(&input, ':');
@@ -196,9 +201,7 @@ static void t_part_1(void)
     0);
   REQUIRE(0 == strcmp(pass, "dceacbed"));
   str_free(pass);
-  char const *input = read_input_once();
-  REQUIRE(input != NULL);
-  pass = solve(input, 0);
+  pass = solve(INPUT, 0);
   REQUIRE(0 == strcmp(pass, "qrchgnvjnqjhgnqr"));
   str_free(pass);
 }
@@ -212,35 +215,41 @@ static void t_part_2(void)
     100000000000000);
   REQUIRE(0 == strcmp(pass, "edebcaac"));
   str_free(pass);
-  char const *input = read_input_once();
-  REQUIRE(input != NULL);
-  pass = solve(input, 100000000000000);
+  pass = solve(INPUT, 100000000000000);
   REQUIRE(0 == strcmp(pass, "hgqnvjrchhjqrchg"));
   str_free(pass);
 }
 
 static void b_part_1(void)
 {
-  char const *input = read_input_once();
-  REQUIRE(input != NULL);
-  char *pass = solve(input, 0);
+  char *pass = solve(INPUT, 0);
   black_box(pass);
   str_free(pass);
 }
 
 static void b_part_2(void)
 {
-  char const *input = read_input_once();
-  REQUIRE(input != NULL);
-  char *pass = solve(input, 100000000000000);
+  char *pass = solve(INPUT, 100000000000000);
   black_box(pass);
   str_free(pass);
 }
 
-void register_2026_day_8(Case **tests, Case **benches)
-{
-  REQUIRE(arr_push(*tests, ((Case) {"2026_day_8_part_1", t_part_1})) == OK);
-  REQUIRE(arr_push(*benches, ((Case) {"2026_day_8_part_1", b_part_1})) == OK);
-  REQUIRE(arr_push(*tests, ((Case) {"2026_day_8_part_2", t_part_2})) == OK);
-  REQUIRE(arr_push(*benches, ((Case) {"2026_day_8_part_2", b_part_2})) == OK);
-}
+static Case const TESTS[] = {
+  {"part_1", t_part_1},
+  {"part_2", t_part_2},
+};
+
+static Case const BENCHES[] = {
+  {"part_1", b_part_1},
+  {"part_2", b_part_2},
+};
+
+Day const DAY_2026_8 = {
+  .name      = "2026_day_8",
+  .setup     = setup,
+  .teardown  = teardown,
+  .tests     = TESTS,
+  .n_tests   = ARRAY_LEN(TESTS),
+  .benches   = BENCHES,
+  .n_benches = ARRAY_LEN(BENCHES),
+};

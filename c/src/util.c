@@ -1073,7 +1073,7 @@ bool sv_eq(StrView const a, StrView const b)
 
 // ========== File ==========
 
-char const *read_file_as_string(char const *path)
+char *read_file_as_string(char const *path)
 {
   char   *result = NULL;
   FILE   *f      = fopen(path, "rb");

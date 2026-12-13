@@ -105,16 +105,21 @@ course. What do you get if you multiply your final horizontal position by your f
 */
 // clang-format on
 
-#include <case.h>
+#include <harness.h>
 #include <util.h>
 
-static inline char const *read_input_once(void)
+static char *INPUT = NULL;  // Read by setup, freed by teardown.
+
+static void setup(void)
 {
-  static char const *INPUT = NULL;
-  if (INPUT == NULL) {
-    INPUT = read_file_as_string("inputs/2021/day_2.txt");
-  }
-  return INPUT;
+  // read_file_as_string returns a heap allocated arr; it is only const to callers.
+  INPUT = read_file_as_string("inputs/2021/day_2.txt");
+  REQUIRE_WITH_MSG(INPUT != NULL, "Cannot read inputs/2021/day_2.txt");
+}
+
+static void teardown(void)
+{
+  str_free(INPUT);
 }
 
 static inline uint32_t parse_integer(StrView line)
@@ -126,9 +131,9 @@ static inline uint32_t parse_integer(StrView line)
   return n;
 }
 
-static int32_t part_1(char const *input_str)
+static int32_t part_1(char *input_str)
 {
-  StrView input = sv_trim(sv_from_str((char *)input_str));
+  StrView input = sv_trim(sv_from_str(input_str));
   int32_t x = 0, y = 0;
   while (!sv_is_empty(input)) {
     StrView line = sv_split_line(&input);
@@ -148,9 +153,9 @@ static int32_t part_1(char const *input_str)
   return x * y;
 }
 
-static int32_t part_2(char const *input_str)
+static int32_t part_2(char *input_str)
 {
-  StrView input = sv_trim(sv_from_str((char *)input_str));
+  StrView input = sv_trim(sv_from_str(input_str));
   int32_t x = 0, y = 0, aim = 0;
   while (!sv_is_empty(input)) {
     StrView line = sv_split_line(&input);
@@ -180,9 +185,7 @@ static void t_part_1(void)
                         "up 3\n"
                         "down 8\n"
                         "forward 2\n"));
-  char const *input = read_input_once();
-  REQUIRE(input != NULL);
-  REQUIRE(1714680 == part_1(input));
+  REQUIRE(1714680 == part_1(INPUT));
 }
 
 static void t_part_2(void)
@@ -193,30 +196,36 @@ static void t_part_2(void)
                         "up 3\n"
                         "down 8\n"
                         "forward 2\n"));
-  char const *input = read_input_once();
-  REQUIRE(input != NULL);
-  REQUIRE(1963088820 == part_2(input));
+  REQUIRE(1963088820 == part_2(INPUT));
 }
 
 static void b_part_1(void)
 {
-  char const *input = read_input_once();
-  REQUIRE(input != NULL);
-  int32_t answer = part_1(input);
+  int32_t answer = part_1(INPUT);
   black_box(&answer);
 }
 static void b_part_2(void)
 {
-  char const *input = read_input_once();
-  REQUIRE(input != NULL);
-  int32_t answer = part_2(input);
+  int32_t answer = part_2(INPUT);
   black_box(&answer);
 }
 
-void register_2021_day_2(Case **tests, Case **benches)
-{
-  REQUIRE(arr_push(*tests, ((Case) {"2021_day_2_part_1", t_part_1})) == OK);
-  REQUIRE(arr_push(*tests, ((Case) {"2021_day_2_part_2", t_part_2})) == OK);
-  REQUIRE(arr_push(*benches, ((Case) {"2021_day_2_part_1", b_part_1})) == OK);
-  REQUIRE(arr_push(*benches, ((Case) {"2021_day_2_part_2", b_part_2})) == OK);
-}
+static Case const TESTS[] = {
+  {"part_1", t_part_1},
+  {"part_2", t_part_2},
+};
+
+static Case const BENCHES[] = {
+  {"part_1", b_part_1},
+  {"part_2", b_part_2},
+};
+
+Day const DAY_2021_2 = {
+  .name      = "2021_day_2",
+  .setup     = setup,
+  .teardown  = teardown,
+  .tests     = TESTS,
+  .n_tests   = ARRAY_LEN(TESTS),
+  .benches   = BENCHES,
+  .n_benches = ARRAY_LEN(BENCHES),
+};

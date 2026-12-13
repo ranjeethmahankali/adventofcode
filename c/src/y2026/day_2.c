@@ -88,16 +88,21 @@ cause the robot to travel?
 
 #include <stdint.h>
 
-#include <case.h>
+#include <harness.h>
 #include <util.h>
 
-static inline char const *read_input_once(void)
+static char *INPUT = NULL;  // Read by setup, freed by teardown.
+
+static void setup(void)
 {
-  static char const *INPUT = NULL;
-  if (INPUT == NULL) {
-    INPUT = read_file_as_string("inputs/2026/day_2.txt");
-  }
-  return INPUT;
+  // read_file_as_string returns a heap allocated arr; it is only const to callers.
+  INPUT = read_file_as_string("inputs/2026/day_2.txt");
+  REQUIRE_WITH_MSG(INPUT != NULL, "Cannot read inputs/2026/day_2.txt");
+}
+
+static void teardown(void)
+{
+  str_free(INPUT);
 }
 
 static inline uint8_t convert_instruction(char c)
@@ -120,9 +125,9 @@ static inline uint8_t convert_instruction(char c)
   }
 }
 
-static uint32_t part_1(char const *input_str)
+static uint32_t part_1(char *input_str)
 {
-  StrView  input   = sv_trim(sv_from_str((char *)input_str));
+  StrView  input   = sv_trim(sv_from_str(input_str));
   uint32_t current = 0;
   for (char *c = input.start; c < input.end; ++c) {
     uint8_t       target = convert_instruction(*c);
@@ -135,9 +140,9 @@ static uint32_t part_1(char const *input_str)
   return current;
 }
 
-static uint32_t part_2(char const *input_str)
+static uint32_t part_2(char *input_str)
 {
-  StrView  input     = sv_trim(sv_from_str((char *)input_str));
+  StrView  input     = sv_trim(sv_from_str(input_str));
   uint32_t counts[6] = {0};
   for (char *c = input.start; c < input.end; ++c) {
     counts[(uint8_t)convert_instruction(*c)]++;
@@ -161,16 +166,12 @@ static void t_part_1(void)
   REQUIRE(part_1("roygbv") == 11);
   REQUIRE(part_1("vbgyor") == 30);
   REQUIRE(part_1("vvvvvv") == 35);
-  char const *input = read_input_once();
-  REQUIRE(input != NULL);
-  REQUIRE(part_1(input) == 3400);
+  REQUIRE(part_1(INPUT) == 3400);
 }
 
 static void b_part_1(void)
 {
-  char const *input = read_input_once();
-  REQUIRE(input != NULL);
-  uint32_t answer = part_1(input);
+  uint32_t answer = part_1(INPUT);
   black_box(&answer);
 }
 
@@ -180,23 +181,31 @@ static void t_part_2(void)
   REQUIRE(part_2("vrvbvg") == 33);
   REQUIRE(part_2("groovyyoyo") == 55);
   REQUIRE(part_2("roygbvroygbvroygbv") == 103);
-  char const *input = read_input_once();
-  REQUIRE(input != NULL);
-  REQUIRE(part_2(input) == 5599);
+  REQUIRE(part_2(INPUT) == 5599);
 }
 
 static void b_part_2(void)
 {
-  char const *input = read_input_once();
-  REQUIRE(input != NULL);
-  uint32_t answer = part_2(input);
+  uint32_t answer = part_2(INPUT);
   black_box(&answer);
 }
 
-void register_2026_day_2(Case **tests, Case **benches)
-{
-  REQUIRE(arr_push(*tests, ((Case) {"2026_day_2_part_1", t_part_1})) == OK);
-  REQUIRE(arr_push(*benches, ((Case) {"2026_day_2_part_1", b_part_1})) == OK);
-  REQUIRE(arr_push(*tests, ((Case) {"2026_day_2_part_2", t_part_2})) == OK);
-  REQUIRE(arr_push(*benches, ((Case) {"2026_day_2_part_2", b_part_2})) == OK);
-}
+static Case const TESTS[] = {
+  {"part_1", t_part_1},
+  {"part_2", t_part_2},
+};
+
+static Case const BENCHES[] = {
+  {"part_1", b_part_1},
+  {"part_2", b_part_2},
+};
+
+Day const DAY_2026_2 = {
+  .name      = "2026_day_2",
+  .setup     = setup,
+  .teardown  = teardown,
+  .tests     = TESTS,
+  .n_tests   = ARRAY_LEN(TESTS),
+  .benches   = BENCHES,
+  .n_benches = ARRAY_LEN(BENCHES),
+};
