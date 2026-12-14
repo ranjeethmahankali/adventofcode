@@ -230,35 +230,27 @@ static uint32_t solve(char *input_str, bool const skip_diag_lines)
   return count_occupancy_bits(occupied);
 }
 
+static char EXAMPLE[] =
+  "0,9 -> 5,9\n"
+  "8,0 -> 0,8\n"
+  "9,4 -> 3,4\n"
+  "2,2 -> 2,1\n"
+  "7,0 -> 7,4\n"
+  "6,4 -> 2,0\n"
+  "0,9 -> 2,9\n"
+  "3,4 -> 1,4\n"
+  "0,0 -> 8,8\n"
+  "5,5 -> 8,2\n";
+
 static void t_part_1(void)
 {
-  REQUIRE(5 == solve("0,9 -> 5,9\n"
-                     "8,0 -> 0,8\n"
-                     "9,4 -> 3,4\n"
-                     "2,2 -> 2,1\n"
-                     "7,0 -> 7,4\n"
-                     "6,4 -> 2,0\n"
-                     "0,9 -> 2,9\n"
-                     "3,4 -> 1,4\n"
-                     "0,0 -> 8,8\n"
-                     "5,5 -> 8,2\n",
-                     true));
+  REQUIRE(5 == solve(EXAMPLE, true));
   REQUIRE(5774 == solve(INPUT, true));
 }
 
 static void t_part_2(void)
 {
-  REQUIRE(12 == solve("0,9 -> 5,9\n"
-                      "8,0 -> 0,8\n"
-                      "9,4 -> 3,4\n"
-                      "2,2 -> 2,1\n"
-                      "7,0 -> 7,4\n"
-                      "6,4 -> 2,0\n"
-                      "0,9 -> 2,9\n"
-                      "3,4 -> 1,4\n"
-                      "0,0 -> 8,8\n"
-                      "5,5 -> 8,2\n",
-                      false));
+  REQUIRE(12 == solve(EXAMPLE, false));
   REQUIRE(18423 == solve(INPUT, false));
 }
 
