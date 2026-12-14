@@ -137,9 +137,25 @@ static void use_utf8_console(void)
   if (g_old_console_cp != 0 && SetConsoleOutputCP(CP_UTF8))
     atexit(restore_console_cp);
 }
+#elif defined(__APPLE__)
+#include <mach/mach_time.h>
+
+static uint64_t now_ns(void)
+{
+  // macOS's CLOCK_MONOTONIC can be coarser than the hardware. mach_absolute_time reads the
+  // hardware counter directly (24MHz, ~42ns per tick on Apple Silicon) in ticks, which
+  // the timebase converts to ns. Split into quotient and remainder so the multiplication
+  // by numer can't overflow.
+  static mach_timebase_info_data_t tb;
+  if (tb.denom == 0)
+    mach_timebase_info(&tb);
+  uint64_t const ticks = mach_absolute_time();
+  return ticks / tb.denom * tb.numer + ticks % tb.denom * tb.numer / tb.denom;
+}
 #else
 static uint64_t now_ns(void)
 {
+  // On x86 Linux this reads the CPU's timestamp counter, with ~ns resolution.
   struct timespec t;
   clock_gettime(CLOCK_MONOTONIC, &t);
   return (uint64_t)t.tv_sec * 1000000000u + (uint64_t)t.tv_nsec;
@@ -223,6 +239,12 @@ static void run_selected_benches(char **filters, size_t n_filters, int width)
   uint64_t const BENCH_TIME_NS = 500000000;
   /* ...or has run this many times, whichever comes first. */
   size_t const BENCH_MAX_RUNS = 100;
+  /* Each timed run calls the bench enough times in a row to take at least this long, and
+   * records the average. The clock can be coarse (~42ns on Apple Silicon, ~100ns on
+   * Windows), so a single short call would be rounded to whole ticks, and would also
+   * include the cost of reading the clock. Benches that already take this
+   * long are called once per run, as before. */
+  uint64_t const BENCH_MIN_RUN_NS = 100000;
   printf("%-*s  %10s  %10s  %6s\n", width, "bench", "min", "median", "runs");
   // As wide as a row: the name, then the min, median and runs columns with their gaps.
   int const separator_len = width + 2 + 10 + 2 + 10 + 2 + 6;
@@ -250,13 +272,22 @@ static void run_selected_benches(char **filters, size_t n_filters, int width)
         continue;
       print_name(day, c, width);
       c->run();  // Warm-up.
+      // Find how many calls a run needs: double until they take BENCH_MIN_RUN_NS.
+      uint64_t calls = 1;
+      for (;;) {
+        uint64_t const t = now_ns();
+        for (uint64_t k = 0; k < calls; ++k) c->run();
+        if (now_ns() - t >= BENCH_MIN_RUN_NS)
+          break;
+        calls *= 2;
+      }
       arr_clear(times);
       uint64_t const start = now_ns();
       while (arr_is_empty(times) ||
              (now_ns() - start < BENCH_TIME_NS && arr_len(times) < BENCH_MAX_RUNS)) {
         uint64_t const t = now_ns();
-        c->run();
-        uint64_t const elapsed = now_ns() - t;
+        for (uint64_t k = 0; k < calls; ++k) c->run();
+        uint64_t const elapsed = (now_ns() - t) / calls;
         if (arr_push(times, elapsed) != OK) {
           fprintf(stderr, "error: out of memory\n");
           exit(1);
