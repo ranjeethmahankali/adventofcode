@@ -59,19 +59,19 @@ static void teardown(void)
   str_free(INPUT);
 }
 
-static void solve(char *input, int32_t solutions[2])
+static void solve(char *input, int32_t solution[2])
 {
-  solutions[1] = INT32_MAX;
-  solutions[0] = 0;
+  solution[1] = INT32_MAX;
+  solution[0] = 0;
   for (int32_t i = 0; *input != '\0'; ++i, ++input) {
     switch (*input) {
     case '(':
-      ++solutions[0];
-      if (solutions[0] == -1 && solutions[1] == INT32_MAX) solutions[1] = i + 1;
+      ++solution[0];
+      if (solution[0] == -1 && solution[1] == INT32_MAX) solution[1] = i + 1;
       break;
     case ')':
-      --solutions[0];
-      if (solutions[0] == -1 && solutions[1] == INT32_MAX) solutions[1] = i + 1;
+      --solution[0];
+      if (solution[0] == -1 && solution[1] == INT32_MAX) solution[1] = i + 1;
       break;
     default:
       break;
@@ -79,68 +79,55 @@ static void solve(char *input, int32_t solutions[2])
   }
 }
 
-static void t_solution(void)
+static void t_solve(void)
 {
   //  also results in floor 3.
   //  both result in floor -1 (the first basement level).
   //  and  both result in floor -3.
-  int32_t solutions[2] = {INT32_MAX, INT32_MAX};
-  // Example 1
-  solve("(())", solutions);
-  REQUIRE(solutions[0] == 0);
-  // Example 2
-  solutions[0] = INT32_MAX;
-  solve("()()", solutions);
-  REQUIRE(solutions[0] == 0);
-  // Example 3
-  solutions[0] = INT32_MAX;
-  solve("(((", solutions);
-  REQUIRE(solutions[0] == 3);
-  // Example 4
-  solutions[0] = INT32_MAX;
-  solve("(()(()(", solutions);
-  REQUIRE(solutions[0] == 3);
-  // Example 5
-  solutions[0] = INT32_MAX;
-  solve("))(((((", solutions);
-  REQUIRE(solutions[0] == 3);
-  // Example 6
-  solutions[0] = INT32_MAX;
-  solve("())", solutions);
-  REQUIRE(solutions[0] == -1);
-  // Example 7
-  solutions[0] = INT32_MAX;
-  solve("))(", solutions);
-  REQUIRE(solutions[0] == -1);
-  // Example 8
-  solutions[0] = INT32_MAX;
-  solve("))(", solutions);
-  REQUIRE(solutions[0] == -1);
-  // Example 9
-  solutions[0] = INT32_MAX;
-  solve(")))", solutions);
-  REQUIRE(solutions[0] == -3);
-  // Example 10
-  solutions[0] = INT32_MAX;
-  solve(")())())", solutions);
-  REQUIRE(solutions[0] == -3);
-  // Example 11
-  solutions[0] = INT32_MAX;
-  solve(")", solutions);
-  REQUIRE(solutions[1] == 1);
-  // Example 12
-  solutions[0] = INT32_MAX;
-  solve("()())", solutions);
-  REQUIRE(solutions[1] == 5);
-  // Puzzle input.
-  solutions[0] = INT32_MAX;
-  solutions[1] = INT32_MAX;
-  solve(INPUT, solutions);
-  REQUIRE(solutions[0] == 74);
-  REQUIRE(solutions[1] == 1795);
+  int32_t solution[2] = {INT32_MAX, INT32_MAX};
+  solve("(())", solution);  // Example 1
+  REQUIRE(solution[0] == 0);
+  solution[0] = INT32_MAX;  // Example 2
+  solve("()()", solution);
+  REQUIRE(solution[0] == 0);
+  solution[0] = INT32_MAX;  // Example 3
+  solve("(((", solution);
+  REQUIRE(solution[0] == 3);
+  solution[0] = INT32_MAX;  // Example 4
+  solve("(()(()(", solution);
+  REQUIRE(solution[0] == 3);
+  solution[0] = INT32_MAX;  // Example 5
+  solve("))(((((", solution);
+  REQUIRE(solution[0] == 3);
+  solution[0] = INT32_MAX;  // Example 6
+  solve("())", solution);
+  REQUIRE(solution[0] == -1);
+  solution[0] = INT32_MAX;  // Example 7
+  solve("))(", solution);
+  REQUIRE(solution[0] == -1);
+  solution[0] = INT32_MAX;  // Example 8
+  solve("))(", solution);
+  REQUIRE(solution[0] == -1);
+  solution[0] = INT32_MAX;  // Example 9
+  solve(")))", solution);
+  REQUIRE(solution[0] == -3);
+  solution[0] = INT32_MAX;  // Example 10
+  solve(")())())", solution);
+  REQUIRE(solution[0] == -3);
+  solution[0] = INT32_MAX;  // Example 11
+  solve(")", solution);
+  REQUIRE(solution[1] == 1);
+  solution[0] = INT32_MAX;  // Example 12
+  solve("()())", solution);
+  REQUIRE(solution[1] == 5);
+  solution[0] = INT32_MAX;  // Puzzle input.
+  solution[1] = INT32_MAX;
+  solve(INPUT, solution);
+  REQUIRE(solution[0] == 74);
+  REQUIRE(solution[1] == 1795);
 }
 
-static void b_solution(void)
+static void b_solve(void)
 {
   int32_t solutions[2] = {INT32_MAX, INT32_MAX};
   solve(INPUT, solutions);
@@ -148,11 +135,11 @@ static void b_solution(void)
 }
 
 static Case const TESTS[] = {
-  {"solution", t_solution},
+  {"solution", t_solve},
 };
 
 static Case const BENCHES[] = {
-  {"solution", b_solution},
+  {"solution", b_solve},
 
 };
 
