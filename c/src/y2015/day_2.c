@@ -73,10 +73,8 @@ static void solve(char *input, uint32_t solution[2])
       current      = 0;
       // We find the largest, and cancel out it's affect to compute things with the two
       // smaller numbers.
-      uint32_t largest = dims[0];
-      for (uint8_t i = 1; i < 3; ++i) {
-        if (largest < dims[i]) largest = dims[i];
-      }
+      uint32_t largest = dims[0] > dims[1] ? dims[0] : dims[1];
+      largest          = largest > dims[2] ? largest : dims[2];
       solution[0] += 2 * (dims[0] * dims[1] + dims[1] * dims[2] + dims[2] * dims[0]) +
                      (dims[0] * dims[1] * dims[2] / largest);
       solution[1] +=

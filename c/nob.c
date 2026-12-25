@@ -34,6 +34,9 @@
 //   -DNDEBUG                 Compile only. Turns every assert() into a no-op, in both
 //                            binaries, so asserts cost nothing in hot paths (-O3 alone
 //                            does not do this). REQUIRE is unaffected and always checks.
+//   -mpopcnt                 Compile only, x86-64 only. Lets the popcount builtins use the
+//                            popcnt instruction; without it GCC calls a slow library
+//                            function. ARM compilers reject the flag and don't need it.
 //
 // Sources in c/src/:
 //   unit_tests.c                Only in the test runner.
@@ -182,6 +185,9 @@ static void compile_cmd(Nob_Cmd *cmd, const char *src)
 #else
   nob_cmd_append(
     cmd, "cc", "-std=c11", "-Wall", "-Wextra", "-O3", "-flto", "-DNDEBUG", "-I", SRC_DIR);
+#if defined(__x86_64__)
+  nob_cmd_append(cmd, "-mpopcnt");
+#endif
   nob_cmd_append(cmd, "-c", src, "-o", obj_path(src));
 #endif
 }

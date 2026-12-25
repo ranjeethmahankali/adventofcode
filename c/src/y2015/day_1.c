@@ -43,6 +43,7 @@ What is the position of the character that causes Santa to first enter the basem
 
 #include <harness.h>
 #include <stdint.h>
+#include <string.h>
 #include <util.h>
 
 static char *INPUT = NULL;  // Read by setup, freed by teardown.
@@ -59,21 +60,76 @@ static void teardown(void)
   str_free(INPUT);
 }
 
-static void solve(char *input, int32_t solution[2])
+static void solve(char *input_str, int32_t solution[2])
 {
-  int32_t floor = 0;
-  for (char *c = input; *c != '\0'; ++c) {
-    // This trick avoids branching in the generated code.
-    floor += (*c == '(') - (*c == ')');
+  /*The chars '(' and ')' are 0x28 and 0x29. Which means, if we assume the input only has
+   * these characters, counting the lowest bit of each byte gives us teh count of closing
+   * parens. The rest are opening parens. We do this in increasing strides, to cover many
+   * bytes at a time. We use the bit pattern of the length of the input, to decide our
+   * strides. The idea is a bit similar to exponentiation by squaring.
+   */
+  StrView      input = sv_trim(sv_from_str(input_str));
+  size_t const len   = sv_len(input);
+
+  {  // Part 1.
+    solution[0]            = INT32_MAX;
+    char    *c             = input.start;
+    size_t   n             = len;
+    uint32_t low_bit_count = 0;
+    if (n & 1) low_bit_count += (*(c++)) & 1;
+    n >>= 1;
+    if (n & 1) {
+      uint16_t i;
+      memcpy(&i, c, 2);
+      c += 2;
+      low_bit_count += popcount32(i & 0x0101);
+    }
+    n >>= 1;
+    if (n & 1) {
+      uint32_t i;
+      memcpy(&i, c, 4);
+      c += 4;
+      low_bit_count += popcount32(i & 0x01010101);
+    }
+    n >>= 1;
+    for (size_t i = 0; i < n; ++i, c += 8) {
+      uint64_t stride = 0;
+      memcpy(&stride, c, 8);
+      low_bit_count += popcount64(stride & 0x0101010101010101);
+    }
+    solution[0] = (int32_t)len - (int32_t)(2 * low_bit_count);
   }
-  solution[0] = floor;
-  floor       = 0;
-  for (int32_t i = 0; *input != '\0'; ++i, ++input) {
-    // This trick avoids branching in the generated code.
-    floor += (*input == '(') - (*input == ')');
-    if (floor == -1) {
-      solution[1] = i + 1;
-      break;
+  {  // Part 2
+    solution[1]            = INT32_MAX;
+    int32_t      floor     = 0;
+    size_t const n_strides = len / 8;
+    char        *c         = input.start;
+    for (size_t stride = 0; stride < n_strides; ++stride) {
+      if (floor < 8) {  // It is possible to reach -1 in this stride.
+        for (uint8_t i = 0; i < 8 && c < input.end; ++i, ++c) {
+          // This trick avoids branching in the generated code.
+          floor += (*c == '(') - (*c == ')');
+          if (floor == -1) {
+            solution[1] = (uint32_t)(c - input.start) + 1;
+            return;
+          }
+        }
+      }
+      else {  // We cannot reach -1 in this stride, so we just get the total.
+        uint64_t w;
+        memcpy(&w, c, 8);
+        floor += (int32_t)8 - (int32_t)(2 * popcount64(w & 0x0101010101010101));
+        c += 8;
+      }
+    }
+    // Process the tail.
+    for (; c < input.end; ++c) {
+      // This trick avoids branching in the generated code.
+      floor += (*c == '(') - (*c == ')');
+      if (floor == -1) {
+        solution[1] = (uint32_t)(c - input.start) + 1;
+        return;
+      }
     }
   }
 }
@@ -86,42 +142,29 @@ static void t_solve(void)
   int32_t solution[2] = {INT32_MAX, INT32_MAX};
   solve("(())", solution);  // Example 1
   REQUIRE(solution[0] == 0);
-  solution[0] = INT32_MAX;  // Example 2
-  solve("()()", solution);
+  solve("()()", solution);  // Example 2
   REQUIRE(solution[0] == 0);
-  solution[0] = INT32_MAX;  // Example 3
-  solve("(((", solution);
+  solve("(((", solution);  // Example 3
   REQUIRE(solution[0] == 3);
-  solution[0] = INT32_MAX;  // Example 4
-  solve("(()(()(", solution);
+  solve("(()(()(", solution);  // Example 4;
   REQUIRE(solution[0] == 3);
-  solution[0] = INT32_MAX;  // Example 5
-  solve("))(((((", solution);
+  solve("))(((((", solution);  // Example 5;
   REQUIRE(solution[0] == 3);
-  solution[0] = INT32_MAX;  // Example 6
-  solve("())", solution);
+  solve("())", solution);  // Example 6
   REQUIRE(solution[0] == -1);
-  solution[0] = INT32_MAX;  // Example 7
-  solve("))(", solution);
+  solve("))(", solution);  // Example 7
   REQUIRE(solution[0] == -1);
-  solution[0] = INT32_MAX;  // Example 8
-  solve("))(", solution);
+  solve("))(", solution);  // Example 8
   REQUIRE(solution[0] == -1);
-  solution[0] = INT32_MAX;  // Example 9
-  solve(")))", solution);
+  solve(")))", solution);  // Example 9
   REQUIRE(solution[0] == -3);
-  solution[0] = INT32_MAX;  // Example 10
-  solve(")())())", solution);
+  solve(")())())", solution);  // Example 10
   REQUIRE(solution[0] == -3);
-  solution[0] = INT32_MAX;  // Example 11
-  solve(")", solution);
+  solve(")", solution);  // Example 11
   REQUIRE(solution[1] == 1);
-  solution[0] = INT32_MAX;  // Example 12
-  solve("()())", solution);
+  solve("()())", solution);  // Example 12
   REQUIRE(solution[1] == 5);
-  solution[0] = INT32_MAX;  // Puzzle input.
-  solution[1] = INT32_MAX;
-  solve(INPUT, solution);
+  solve(INPUT, solution);  // Puzzle input.
   REQUIRE(solution[0] == 74);
   REQUIRE(solution[1] == 1795);
 }
