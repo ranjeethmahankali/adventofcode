@@ -61,19 +61,18 @@ static void teardown(void)
 
 static void solve(char *input, int32_t solution[2])
 {
-  solution[1] = INT32_MAX;
-  solution[0] = 0;
+  int32_t floor = 0;
+  for (char *c = input; *c != '\0'; ++c) {
+    // This trick avoids branching in the generated code.
+    floor += (*c == '(') - (*c == ')');
+  }
+  solution[0] = floor;
+  floor       = 0;
   for (int32_t i = 0; *input != '\0'; ++i, ++input) {
-    switch (*input) {
-    case '(':
-      ++solution[0];
-      if (solution[0] == -1 && solution[1] == INT32_MAX) solution[1] = i + 1;
-      break;
-    case ')':
-      --solution[0];
-      if (solution[0] == -1 && solution[1] == INT32_MAX) solution[1] = i + 1;
-      break;
-    default:
+    // This trick avoids branching in the generated code.
+    floor += (*input == '(') - (*input == ')');
+    if (floor == -1) {
+      solution[1] = i + 1;
       break;
     }
   }
