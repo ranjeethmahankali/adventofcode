@@ -59,7 +59,7 @@ static void teardown(void)
   str_free(INPUT);
 }
 
-void solve(char *input, int32_t solutions[2])
+static void solve(char *input, int32_t solutions[2])
 {
   solutions[1] = INT32_MAX;
   solutions[0] = 0;
@@ -79,7 +79,7 @@ void solve(char *input, int32_t solutions[2])
   }
 }
 
-void t_solution(void)
+static void t_solution(void)
 {
   //  also results in floor 3.
   //  both result in floor -1 (the first basement level).
@@ -140,7 +140,7 @@ void t_solution(void)
   REQUIRE(solutions[1] == 1795);
 }
 
-void b_solution(void)
+static void b_solution(void)
 {
   int32_t solutions[2] = {INT32_MAX, INT32_MAX};
   solve(INPUT, solutions);
