@@ -116,9 +116,7 @@ static inline uint32_t calc_result(uint8_t all_turns[],
   uint32_t total = 0;
   for (size_t i = 0; i < 25; ++i) {
     uint8_t const turn = all_turns[i];
-    if (turn != 255 && turn > winning_turn) {
-      total += drawn_numbers[turn];
-    }
+    if (turn != 255 && turn > winning_turn) { total += drawn_numbers[turn]; }
   }
   return total * drawn_numbers[winning_turn];
 }
@@ -161,22 +159,14 @@ static void solve(char *input_str, uint32_t *result_1, uint32_t *result_2)
       for (size_t col = 0, i = row * 5; col < 5; ++col, ++i) {
         uint8_t const turn = draw_order[parse_two_digits(src)];
         all_turns[i]       = turn;
-        if (turn > row_max) {
-          row_max = turn;
-        }
-        if (turn > col_max[col]) {
-          col_max[col] = turn;
-        }
+        if (turn > row_max) { row_max = turn; }
+        if (turn > col_max[col]) { col_max[col] = turn; }
         src += 3;
       }
-      if (row_max < winning_turn) {
-        winning_turn = row_max;
-      }
+      if (row_max < winning_turn) { winning_turn = row_max; }
     }
     for (uint8_t i = 0; i < 5; ++i) {
-      if (col_max[i] < winning_turn) {
-        winning_turn = col_max[i];
-      }
+      if (col_max[i] < winning_turn) { winning_turn = col_max[i]; }
     }
     REQUIRE(*src == '\n' || src >= input.end);
     ++src;
