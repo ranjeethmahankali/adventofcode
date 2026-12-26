@@ -57,6 +57,7 @@ macro_rules! concat_cases {
     }};
 }
 
+mod y2015;
 mod y2019;
 mod y2022;
 mod y2023;
@@ -140,6 +141,7 @@ fn year(case: &Case) -> &'static str {
 
 fn main() {
     const TESTS: &[Case] = concat_cases!(
+        y2015::TESTS,
         y2019::TESTS,
         y2022::TESTS,
         y2023::TESTS,
@@ -148,6 +150,7 @@ fn main() {
         y2026::TESTS
     );
     const BENCHES: &[Case] = concat_cases!(
+        y2015::BENCHES,
         y2019::BENCHES,
         y2022::BENCHES,
         y2023::BENCHES,
