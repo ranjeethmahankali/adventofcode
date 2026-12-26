@@ -69,8 +69,9 @@ static void solve(char *input, uint32_t solution[2])
       ++input;
     }
     else if (*input == '\n' || *input == '\0') {
-      dims[idim++] = current;
-      current      = 0;
+      dims[idim] = current;
+      idim       = 0;
+      current    = 0;
       // We find the largest, and cancel out it's affect to compute things with the two
       // smaller numbers.
       uint32_t largest = dims[0] > dims[1] ? dims[0] : dims[1];
@@ -79,8 +80,6 @@ static void solve(char *input, uint32_t solution[2])
                      (dims[0] * dims[1] * dims[2] / largest);
       solution[1] +=
         2 * (dims[0] + dims[1] + dims[2] - largest) + dims[0] * dims[1] * dims[2];
-      idim    = 0;
-      current = 0;
       if (*input == '\n') ++input;
     }
   }
