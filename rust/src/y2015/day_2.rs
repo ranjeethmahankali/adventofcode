@@ -41,40 +41,54 @@ use crate::Case;
 pub const TESTS: &[Case] = cases![t_solve];
 pub const BENCHES: &[Case] = cases![b_solve];
 
+#[inline(always)]
+fn pop(bs: &mut &[u8]) -> u8 {
+    let out = bs[0];
+    *bs = &bs[1..];
+    out
+}
+
 fn solve(input: &str) -> (u32, u32) {
-    let (mut paper, mut ribbon, mut dims, mut idim, mut current) =
-        (0u32, 0u32, [0u32; 3], 0usize, 0u32);
-    for c in input.trim().bytes() {
-        match c {
-            b'x' => {
-                dims[idim] = current;
-                idim += 1;
-                current = 0;
+    let (mut paper, mut ribbon) = (0u32, 0u32);
+    let mut input = input.trim().as_bytes();
+    loop {
+        let a = pop(&mut input) as u32 - b'0' as u32;
+        let a = match pop(&mut input) {
+            b'x' => a,
+            x => {
+                pop(&mut input);
+                a * 10 + (x as u32 - b'0' as u32)
             }
-            b'\n' => {
-                dims[idim] = current;
-                idim = 0;
-                current = 0;
-                let ab = dims[0] * dims[1];
-                let bc = dims[1] * dims[2];
-                let ca = dims[2] * dims[0];
-                paper += 2 * (ab + bc + ca) + ab.min(bc).min(ca);
-                ribbon += 2 * (dims[0] + dims[1] + dims[2] - dims[0].max(dims[1]).max(dims[2]))
-                    + dims[0] * dims[1] * dims[2];
+        };
+        let b = pop(&mut input) as u32 - b'0' as u32;
+        let b = match pop(&mut input) {
+            b'x' => b,
+            x => {
+                pop(&mut input);
+                b * 10 + (x as u32 - b'0' as u32)
             }
-            _ => {
-                current = current * 10 + (c - b'0') as u32;
-            }
+        };
+        let mut c = pop(&mut input) as u32 - b'0' as u32;
+        if !input.is_empty() {
+            c = match pop(&mut input) {
+                b'\n' => c,
+                x => {
+                    if !input.is_empty() {
+                        pop(&mut input);
+                    }
+                    c * 10 + (x as u32 - b'0' as u32)
+                }
+            };
+        }
+        let ab = a * b;
+        let bc = b * c;
+        let ca = c * a;
+        paper += 2 * (ab + bc + ca) + ab.min(bc).min(ca);
+        ribbon += 2 * (a + b + c - a.max(b).max(c)) + a * b * c;
+        if input.is_empty() {
+            break (paper, ribbon);
         }
     }
-    dims[idim] = current;
-    let ab = dims[0] * dims[1];
-    let bc = dims[1] * dims[2];
-    let ca = dims[2] * dims[0];
-    paper += 2 * (ab + bc + ca) + ab.min(bc).min(ca);
-    ribbon += 2 * (dims[0] + dims[1] + dims[2] - dims[0].max(dims[1]).max(dims[2]))
-        + dims[0] * dims[1] * dims[2];
-    (paper, ribbon)
 }
 
 fn t_solve() {
