@@ -24,6 +24,15 @@ For example:
 * R5, L5, R5, R3 leaves you 12 blocks away.
 
 How many blocks away is Easter Bunny HQ?
+
+--- Part Two ---
+
+Then, you notice the instructions continue on the back of the Recruiting Document. Easter Bunny HQ is actually at the first location you
+visit twice.
+
+For example, if your instructions are R8, R4, R4, R8, the first location you visit twice is 4 blocks away, due East.
+
+How many blocks away is the first location you visit twice?
 */
 // clang-format on
 
@@ -46,75 +55,89 @@ static void teardown(void)
   str_free(INPUT);
 }
 
+static inline char *parse_distance(char *input, uint32_t *dist)
+{
+  *dist         = (uint32_t)((*(input++)) - '0');
+  uint32_t next = (uint32_t)((*(input++)) - '0');
+  while (next < 10) {
+    *dist = *dist * 10 + next;
+    next  = (uint32_t)((*(input++)) - '0');
+  }
+  return input;
+}
+
+typedef enum
+{
+  NORTH,
+  EAST,
+  SOUTH,
+  WEST
+} Dir;
+
+static inline void turn_right_and_walk(Dir *dir, int32_t *x, int32_t *y, uint32_t dist)
+{
+  switch (*dir) {
+  case NORTH:
+    *dir = EAST;
+    *x += (int32_t)dist;
+    break;
+  case EAST:
+    *dir = SOUTH;
+    *y -= (int32_t)dist;
+    break;
+  case SOUTH:
+    *dir = WEST;
+    *x -= (int32_t)dist;
+    break;
+  case WEST:
+    *dir = NORTH;
+    *y += (int32_t)dist;
+    break;
+  }
+}
+
+static inline void turn_left_and_walk(Dir *dir, int32_t *x, int32_t *y, uint32_t dist)
+{
+  switch (*dir) {
+  case NORTH:
+    *dir = WEST;
+    *x -= (int32_t)dist;
+    break;
+  case EAST:
+    *dir = NORTH;
+    *y += (int32_t)dist;
+    break;
+  case SOUTH:
+    *dir = EAST;
+    *x += (int32_t)dist;
+    break;
+  case WEST:
+    *dir = SOUTH;
+    *y -= (int32_t)dist;
+    break;
+  }
+}
+
 static uint32_t part_1(char *input)
 {
   int32_t x = 0, y = 0;
-  enum
-  {
-    NORTH,
-    EAST,
-    SOUTH,
-    WEST
-  } dir = NORTH;
+  Dir     dir = NORTH;
   do {
     switch (*(input++)) {
     case 'R': {
-      uint32_t dist = (uint32_t)((*(input++)) - '0');
-      uint32_t next = (uint32_t)((*(input++)) - '0');
-      while (next < 10) {
-        dist = dist * 10 + next;
-        next = (uint32_t)((*(input++)) - '0');
-      }
-      switch (dir) {
-      case NORTH:
-        dir = EAST;
-        x += dist;
-        break;
-      case EAST:
-        dir = SOUTH;
-        y -= dist;
-        break;
-      case SOUTH:
-        dir = WEST;
-        x -= dist;
-        break;
-      case WEST:
-        dir = NORTH;
-        y += dist;
-        break;
-      }
+      uint32_t dist = 0;
+      input         = parse_distance(input, &dist);
+      turn_right_and_walk(&dir, &x, &y, dist);
     } break;
     case 'L': {
-      uint32_t dist = (uint32_t)((*(input++)) - '0');
-      uint32_t next = (uint32_t)((*(input++)) - '0');
-      while (next < 10) {
-        dist = dist * 10 + next;
-        next = (uint32_t)((*(input++)) - '0');
-      }
-      switch (dir) {
-      case NORTH:
-        dir = WEST;
-        x -= dist;
-        break;
-      case EAST:
-        dir = NORTH;
-        y += dist;
-        break;
-      case SOUTH:
-        dir = EAST;
-        x += dist;
-        break;
-      case WEST:
-        dir = SOUTH;
-        y -= dist;
-        break;
-      }
+      uint32_t dist = 0;
+      input         = parse_distance(input, &dist);
+      turn_left_and_walk(&dir, &x, &y, dist);
       break;
     }
     default:
       goto end;
     }
-    if (*input == ',') ++input;
     if (*input == ' ') ++input;
   } while (*input != '\0');
 end:
