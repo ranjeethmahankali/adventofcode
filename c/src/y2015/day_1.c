@@ -60,128 +60,116 @@ static void teardown(void)
   str_free(INPUT);
 }
 
-static void solve(char *input_str, int32_t solution[2])
-{
-  /*The chars '(' and ')' are 0x28 and 0x29. Which means, if we assume the input only has
-   * these characters, counting the lowest bit of each byte gives us teh count of closing
-   * parens. The rest are opening parens. We do this in increasing strides, to cover many
-   * bytes at a time. We use the bit pattern of the length of the input, to decide our
-   * strides. The idea is a bit similar to exponentiation by squaring.
-   */
-  StrView      input = sv_trim(sv_from_str(input_str));
-  size_t const len   = sv_len(input);
+/*The chars '(' and ')' are 0x28 and 0x29. Which means, if we assume the input only has
+ * these characters, counting the lowest bit of each byte gives us teh count of closing
+ * parens. The rest are opening parens. We do this in increasing strides, to cover many
+ * bytes at a time. We use the bit pattern of the length of the input, to decide our
+ * strides. The idea is a bit similar to exponentiation by squaring.
+ */
 
-  {  // Part 1.
-    solution[0]            = INT32_MAX;
-    char    *c             = input.start;
-    size_t   n             = len;
-    uint32_t low_bit_count = 0;
-    if (n & 1) low_bit_count += (*(c++)) & 1;
-    n >>= 1;
-    if (n & 1) {
-      uint16_t i;
-      memcpy(&i, c, 2);
-      c += 2;
-      low_bit_count += popcount32(i & 0x0101);
-    }
-    n >>= 1;
-    if (n & 1) {
-      uint32_t i;
-      memcpy(&i, c, 4);
-      c += 4;
-      low_bit_count += popcount32(i & 0x01010101);
-    }
-    n >>= 1;
-    for (size_t i = 0; i < n; ++i, c += 8) {
-      uint64_t stride = 0;
-      memcpy(&stride, c, 8);
-      low_bit_count += popcount64(stride & 0x0101010101010101);
-    }
-    solution[0] = (int32_t)len - (int32_t)(2 * low_bit_count);
+static int32_t part_1(char *input_str)
+{
+  StrView      input         = sv_trim(sv_from_str(input_str));
+  size_t const len           = sv_len(input);
+  char        *c             = input.start;
+  size_t       n             = len;
+  uint32_t     low_bit_count = 0;
+  if (n & 1) low_bit_count += (*(c++)) & 1;
+  n >>= 1;
+  if (n & 1) {
+    uint16_t i;
+    memcpy(&i, c, 2);
+    c += 2;
+    low_bit_count += popcount32(i & 0x0101);
   }
-  {  // Part 2
-    solution[1]            = INT32_MAX;
-    int32_t      floor     = 0;
-    size_t const n_strides = len / 8;
-    char        *c         = input.start;
-    for (size_t stride = 0; stride < n_strides; ++stride) {
-      if (floor < 8) {  // It is possible to reach -1 in this stride.
-        for (uint8_t i = 0; i < 8 && c < input.end; ++i, ++c) {
-          // This trick avoids branching in the generated code.
-          floor += (*c == '(') - (*c == ')');
-          if (floor == -1) {
-            solution[1] = (uint32_t)(c - input.start) + 1;
-            return;
-          }
-        }
-      }
-      else {  // We cannot reach -1 in this stride, so we just get the total.
-        uint64_t w;
-        memcpy(&w, c, 8);
-        floor += (int32_t)8 - (int32_t)(2 * popcount64(w & 0x0101010101010101));
-        c += 8;
-      }
-    }
-    // Process the tail.
-    for (; c < input.end; ++c) {
-      // This trick avoids branching in the generated code.
-      floor += (*c == '(') - (*c == ')');
-      if (floor == -1) {
-        solution[1] = (uint32_t)(c - input.start) + 1;
-        return;
-      }
-    }
+  n >>= 1;
+  if (n & 1) {
+    uint32_t i;
+    memcpy(&i, c, 4);
+    c += 4;
+    low_bit_count += popcount32(i & 0x01010101);
   }
+  n >>= 1;
+  for (size_t i = 0; i < n; ++i, c += 8) {
+    uint64_t stride = 0;
+    memcpy(&stride, c, 8);
+    low_bit_count += popcount64(stride & 0x0101010101010101);
+  }
+  return (int32_t)len - (int32_t)(2 * low_bit_count);
 }
 
-static void t_solve(void)
+static uint32_t part_2(char *input_str)
 {
-  //  also results in floor 3.
-  //  both result in floor -1 (the first basement level).
-  //  and  both result in floor -3.
-  int32_t solution[2] = {INT32_MAX, INT32_MAX};
-  solve("(())", solution);  // Example 1
-  REQUIRE(solution[0] == 0);
-  solve("()()", solution);  // Example 2
-  REQUIRE(solution[0] == 0);
-  solve("(((", solution);  // Example 3
-  REQUIRE(solution[0] == 3);
-  solve("(()(()(", solution);  // Example 4;
-  REQUIRE(solution[0] == 3);
-  solve("))(((((", solution);  // Example 5;
-  REQUIRE(solution[0] == 3);
-  solve("())", solution);  // Example 6
-  REQUIRE(solution[0] == -1);
-  solve("))(", solution);  // Example 7
-  REQUIRE(solution[0] == -1);
-  solve("))(", solution);  // Example 8
-  REQUIRE(solution[0] == -1);
-  solve(")))", solution);  // Example 9
-  REQUIRE(solution[0] == -3);
-  solve(")())())", solution);  // Example 10
-  REQUIRE(solution[0] == -3);
-  solve(")", solution);  // Example 11
-  REQUIRE(solution[1] == 1);
-  solve("()())", solution);  // Example 12
-  REQUIRE(solution[1] == 5);
-  solve(INPUT, solution);  // Puzzle input.
-  REQUIRE(solution[0] == 74);
-  REQUIRE(solution[1] == 1795);
+  StrView      input     = sv_trim(sv_from_str(input_str));
+  size_t const len       = sv_len(input);
+  int32_t      floor     = 0;
+  size_t const n_strides = len / 8;
+  char        *c         = input.start;
+  for (size_t stride = 0; stride < n_strides; ++stride) {
+    if (floor < 8) {  // It is possible to reach -1 in this stride.
+      for (uint8_t i = 0; i < 8 && c < input.end; ++i, ++c) {
+        // This trick avoids branching in the generated code.
+        floor += (*c == '(') - (*c == ')');
+        if (floor == -1) { return (uint32_t)(c - input.start) + 1; }
+      }
+    }
+    else {  // We cannot reach -1 in this stride, so we just get the total.
+      uint64_t w;
+      memcpy(&w, c, 8);
+      floor += (int32_t)8 - (int32_t)(2 * popcount64(w & 0x0101010101010101));
+      c += 8;
+    }
+  }
+  // Process the tail.
+  for (; c < input.end; ++c) {
+    // This trick avoids branching in the generated code.
+    floor += (*c == '(') - (*c == ')');
+    if (floor == -1) { return (uint32_t)(c - input.start) + 1; }
+  }
+  return UINT32_MAX;
 }
 
-static void b_solve(void)
+static void t_part_1(void)
 {
-  int32_t solutions[2] = {INT32_MAX, INT32_MAX};
-  solve(INPUT, solutions);
-  black_box(solutions);
+  REQUIRE(part_1("(())") == 0);
+  REQUIRE(part_1("()()") == 0);
+  REQUIRE(part_1("(((") == 3);
+  REQUIRE(part_1("(()(()(") == 3);
+  REQUIRE(part_1("))(((((") == 3);
+  REQUIRE(part_1("())") == -1);
+  REQUIRE(part_1("))(") == -1);
+  REQUIRE(part_1(")))") == -3);
+  REQUIRE(part_1(")())())") == -3);
+  REQUIRE(part_1(INPUT) == 74);
+}
+
+static void t_part_2(void)
+{
+  REQUIRE(part_2(")") == 1);
+  REQUIRE(part_2("()())") == 5);
+  REQUIRE(part_2(INPUT) == 1795);
+}
+
+static void b_part_1(void)
+{
+  int32_t const answer = part_1(INPUT);
+  black_box(&answer);
+}
+
+static void b_part_2(void)
+{
+  uint32_t const answer = part_2(INPUT);
+  black_box(&answer);
 }
 
 static Case const TESTS[] = {
-  {"solution", t_solve},
+  {"part_1", t_part_1},
+  {"part_2", t_part_2},
 };
 
 static Case const BENCHES[] = {
-  {"solution", b_solve},
+  {"part_1", b_part_1},
+  {"part_2", b_part_2},
 
 };
 
