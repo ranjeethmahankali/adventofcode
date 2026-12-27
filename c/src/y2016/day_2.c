@@ -103,12 +103,27 @@ static const uint64_t PART_1_LOOKUP[4] = {
     6ull << 28 | 7ull << 32,
 };
 
+static const char PART_2_KEYPAD[] = "123456789ABCD";
+
+/// Hand write the lookup with the same 4 bit packing, same zero indexing of part 1.
+static const uint64_t PART_2_LOOKUP[4] = {
+  0ull | 1ull << 4 | 0ull << 8 | 3ull << 12 | 4ull << 16 | 1ull << 20 | 2ull << 24 |
+    3ull << 28 | 8ull << 32 | 5ull << 36 | 6ull << 40 | 7ull << 44 | 10ull << 48,
+  2ull | 5ull << 4 | 6ull << 8 | 7ull << 12 | 4ull << 16 | 9ull << 20 | 10ull << 24 |
+    11ull << 28 | 8ull << 32 | 9ull << 36 | 12ull << 40 | 11ull << 44 | 12ull << 48,
+  0ull | 2ull << 4 | 3ull << 8 | 3ull << 12 | 5ull << 16 | 6ull << 20 | 7ull << 24 |
+    8ull << 28 | 8ull << 32 | 10ull << 36 | 11ull << 40 | 11ull << 44 | 12ull << 48,
+  0ull | 1ull << 4 | 1ull << 8 | 2ull << 12 | 4ull << 16 | 4ull << 20 | 5ull << 24 |
+    6ull << 28 | 7ull << 32 | 9ull << 36 | 9ull << 40 | 10ull << 44 | 12ull << 48,
+};
+
 static inline uint32_t hash_dir(char const dir)
 {
   return (dir ^ (dir >> 2)) & 3;
 }
 
 static uint64_t PART_1_4_MOVE_LOOKUP[256] = {0};
+static uint64_t PART_2_4_MOVE_LOOKUP[256] = {0};
 
 static inline uint64_t fold_lookups_part_1(uint64_t const a, uint64_t const b)
 {
@@ -121,30 +136,15 @@ static inline uint64_t fold_lookups_part_1(uint64_t const a, uint64_t const b)
   return out;
 }
 
-static void setup(void)
+static inline uint64_t fold_lookups_part_2(uint64_t const a, uint64_t const b)
 {
-  // read_file_as_string returns a heap allocated arr; it is only const to callers.
-  INPUT = read_file_as_string("inputs/2016/day_2.txt");
-  REQUIRE_WITH_MSG(INPUT != NULL, "Cannot read inputs/2016/day_2.txt");
-  // We build our look up tables for the reverse strided collapse thingy... I don't have a
-  // good name for this idea.
-  //
-  // First we compute 2 move table (size 16), then use that to compute a 4 move table. It
-  // is cheaper this way.
-  uint64_t TWO_MOVE_LOOKUP[16] = {0};
-  for (uint32_t i = 0; i < 16; ++i) {
-    TWO_MOVE_LOOKUP[i] =
-      fold_lookups_part_1(PART_1_LOOKUP[(i >> 2) & 3], PART_1_LOOKUP[i & 3]);
+  uint64_t out = 0;
+  for (uint32_t i = 0; i < 13; ++i) {
+    uint64_t pos = (a >> (i << 2)) & 0xf;
+    pos          = (b >> (pos << 2)) & 0xf;
+    out |= pos << (i << 2);
   }
-  for (uint32_t i = 0; i < 256; ++i) {
-    PART_1_4_MOVE_LOOKUP[i] =
-      fold_lookups_part_1(TWO_MOVE_LOOKUP[(i >> 4) & 0xf], TWO_MOVE_LOOKUP[i & 0xf]);
-  }
-}
-
-static void teardown(void)
-{
-  str_free(INPUT);
+  return out;
 }
 
 static uint32_t part_1_with_grid(char *input)
@@ -333,11 +333,95 @@ static void part_2_with_grid(char *input, char output[MAX_OUTPUT])
   if (!pressed) output[write++] = KEYPAD[y * 5 + x];
 }
 
+/**
+For part_1, I went through multiple progressive iterations, of speed up as I built up my
+understanding of the problem, and new ideas. For part_2, we go for the final boss
+directly.
+ */
+static void part_2_strided_reverse_collapse(char *input_str, char output[MAX_OUTPUT])
+{
+  StrView input = sv_trim(sv_from_str(input_str));
+  memset(output, 0, MAX_OUTPUT);
+  uint32_t write = 0;
+  uint32_t digit = 4;  // 5 - but we use 0 indexing.
+  while (!sv_is_empty(input)) {
+    StrView line = sv_split_line(&input);
+    // Initially assume the button can be anywhere.
+    char    *c            = line.end - 1;
+    uint64_t folded       = PART_2_LOOKUP[hash_dir(*(c--))];
+    char    *start_plus_3 = line.start + 3;
+    // This is the same as the previous method, except we use our 4 move precomputed
+    // lookup table first to stride over the input 4 at a time in reverse, and do 1 move
+    // at a time for the tail end.
+    while (c > start_plus_3) {
+      uint32_t mask = hash_dir(*(c--));
+      mask |= hash_dir(*(c--)) << 2;
+      mask |= hash_dir(*(c--)) << 4;
+      mask |= hash_dir(*(c--)) << 6;
+      folded = fold_lookups_part_2(PART_2_4_MOVE_LOOKUP[mask], folded);
+      if (folded == (folded & 0xf) * 0x1111111111111) {
+        digit = folded & 0xf;
+        goto collapse;
+      }
+    }
+    while (c >= line.start) {
+      folded = fold_lookups_part_2(PART_2_LOOKUP[hash_dir(*(c--))], folded);
+      if (folded == (folded & 0xf) * 0x1111111111111) {
+        digit = folded & 0xf;
+        goto collapse;
+      }
+    }
+    // The lookup table didn't collapse, so we lookup with the initial position.
+    digit = (folded >> (digit << 2)) & 0xf;
+  collapse:
+    output[write++] = PART_2_KEYPAD[digit];
+  }
+}
+
 static char EXAMPLE[] =
   "ULL\n"
   "RRDDD\n"
   "LURDL\n"
   "UUUUD\n";
+
+static void setup(void)
+{
+  // read_file_as_string returns a heap allocated arr; it is only const to callers.
+  INPUT = read_file_as_string("inputs/2016/day_2.txt");
+  REQUIRE_WITH_MSG(INPUT != NULL, "Cannot read inputs/2016/day_2.txt");
+  // We build our look up tables for the reverse strided collapse thingy... I don't have a
+  // good name for this idea.
+  {
+    // Part 1 tables: First we compute 2 move table (size 16), then use that to compute a
+    // 4 move table. It is cheaper this way.
+    uint64_t TWO_MOVE_LOOKUP[16] = {0};
+    for (uint32_t i = 0; i < 16; ++i) {
+      TWO_MOVE_LOOKUP[i] =
+        fold_lookups_part_1(PART_1_LOOKUP[(i >> 2) & 3], PART_1_LOOKUP[i & 3]);
+    }
+    for (uint32_t i = 0; i < 256; ++i) {
+      PART_1_4_MOVE_LOOKUP[i] =
+        fold_lookups_part_1(TWO_MOVE_LOOKUP[(i >> 4) & 0xf], TWO_MOVE_LOOKUP[i & 0xf]);
+    }
+  }
+  {
+    // Part 2 tables. Same logic as part 1, just more buttons, i.e. bigger tables.
+    uint64_t TWO_MOVE_LOOKUP[16] = {0};
+    for (uint32_t i = 0; i < 16; ++i) {
+      TWO_MOVE_LOOKUP[i] =
+        fold_lookups_part_2(PART_2_LOOKUP[(i >> 2) & 3], PART_2_LOOKUP[i & 3]);
+    }
+    for (uint32_t i = 0; i < 256; ++i) {
+      PART_2_4_MOVE_LOOKUP[i] =
+        fold_lookups_part_2(TWO_MOVE_LOOKUP[(i >> 4) & 0xf], TWO_MOVE_LOOKUP[i & 0xf]);
+    }
+  }
+}
+
+static void teardown(void)
+{
+  str_free(INPUT);
+}
 
 static void t_part_1(void)
 {
@@ -358,6 +442,10 @@ static void t_part_2(void)
   REQUIRE(strcmp(output, "5DB3") == 0);
   part_2_with_grid(INPUT, output);
   REQUIRE(strcmp(output, "9365C") == 0);
+  part_2_strided_reverse_collapse(EXAMPLE, output);
+  REQUIRE(strcmp(output, "5DB3") == 0);
+  part_2_strided_reverse_collapse(INPUT, output);
+  REQUIRE(strcmp(output, "9365C") == 0);
 }
 
 static void b_part_1(void)
@@ -369,7 +457,7 @@ static void b_part_1(void)
 static void b_part_2(void)
 {
   char output[8] = {0};
-  part_2_with_grid(INPUT, output);
+  part_2_strided_reverse_collapse(INPUT, output);
   black_box(output);
 }
 
