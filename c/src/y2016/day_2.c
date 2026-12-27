@@ -80,40 +80,47 @@ static void teardown(void)
   str_free(INPUT);
 }
 
+/**
+After staring at the ASCII representations of the characters U, D, L, and R for a while,
+and with a bit of trial and error, I found this hash function maps them to 0, 1, 2, and 3
+perfectly, and cheaply. This allows me to build a dense lookup table.
+
+|char| binary | hash |
+|----|--------|------|
+|   U| 1010101|     0|
+|   D| 1000100|     1|
+|   R| 1010010|     2|
+|   L| 1001100|     3|
+ */
+static inline uint8_t hash_dir(uint8_t x)
+{
+  return (x ^ x >> 2) & 3;
+}
+
 static uint32_t part_1(char *input)
 {
+  /*
+    1 2 3
+    4 5 6
+    7 8 9
+
+    Assuming the hash_dir function above as the second index, we create the lookup table
+    for the neighbor in that direction.
+   */
+  static const uint8_t LOOKUP[4][10] = {
+    {0, 1, 2, 3, 1, 2, 3, 4, 5, 6},
+    {0, 4, 5, 6, 7, 8, 9, 7, 8, 9},
+    {0, 2, 3, 3, 5, 6, 6, 8, 9, 9},
+    {0, 1, 1, 2, 4, 4, 5, 7, 7, 8},
+  };
   uint32_t total = 0;
-  uint8_t  x = 1, y = 1;
-  bool     pressed = false;
-  while (*input != '\0') {
-    switch (*(input++)) {
-    case 'U':
-      if (y > 0) --y;
-      pressed = false;
-      break;
-    case 'D':
-      if (y < 2) ++y;
-      pressed = false;
-      break;
-    case 'L':
-      if (x > 0) --x;
-      pressed = false;
-      break;
-    case 'R':
-      if (x < 2) ++x;
-      pressed = false;
-      break;
-    case '\n': {
-      total   = total * 10 + (uint32_t)(y * 3 + x + 1);
-      pressed = true;
-      break;
-    }
-    default:
-      goto end;
-    }
+  uint8_t  digit = 5;
+  for (char *c = input; *c != '\0'; ++c) {
+    if (*c == '\n')
+      total = total * 10 + digit;
+    else
+      digit = LOOKUP[hash_dir(*c)][digit];
   }
-end:
-  if (!pressed) total = total * 10 + (uint32_t)(y * 3 + x + 1);
   return total;
 }
 
