@@ -68,6 +68,43 @@ Using the same instructions in your puzzle input, what is the correct bathroom c
 
 static char *INPUT = NULL;  // Read by setup, freed by teardown.
 
+static uint32_t part_1_with_grid(char *input)
+{
+  uint32_t total = 0;
+  uint8_t  x = 1, y = 1;
+  bool     pressed = false;
+  while (*input != '\0') {
+    switch (*(input++)) {
+    case 'U':
+      if (y > 0) --y;
+      pressed = false;
+      break;
+    case 'D':
+      if (y < 2) ++y;
+      pressed = false;
+      break;
+    case 'L':
+      if (x > 0) --x;
+      pressed = false;
+      break;
+    case 'R':
+      if (x < 2) ++x;
+      pressed = false;
+      break;
+    case '\n': {
+      total   = total * 10 + (uint32_t)(y * 3 + x + 1);
+      pressed = true;
+      break;
+    }
+    default:
+      goto end;
+    }
+  }
+end:
+  if (!pressed) total = total * 10 + (uint32_t)(y * 3 + x + 1);
+  return total;
+}
+
 /*
   After staring at the ASCII representations of the characters U, D, L, and R for a
   while, and with a bit of trial and error, I found this hash function maps them to 0,
@@ -145,43 +182,6 @@ static inline uint64_t fold_lookups_part_2(uint64_t const a, uint64_t const b)
     out |= pos << (i << 2);
   }
   return out;
-}
-
-static uint32_t part_1_with_grid(char *input)
-{
-  uint32_t total = 0;
-  uint8_t  x = 1, y = 1;
-  bool     pressed = false;
-  while (*input != '\0') {
-    switch (*(input++)) {
-    case 'U':
-      if (y > 0) --y;
-      pressed = false;
-      break;
-    case 'D':
-      if (y < 2) ++y;
-      pressed = false;
-      break;
-    case 'L':
-      if (x > 0) --x;
-      pressed = false;
-      break;
-    case 'R':
-      if (x < 2) ++x;
-      pressed = false;
-      break;
-    case '\n': {
-      total   = total * 10 + (uint32_t)(y * 3 + x + 1);
-      pressed = true;
-      break;
-    }
-    default:
-      goto end;
-    }
-  }
-end:
-  if (!pressed) total = total * 10 + (uint32_t)(y * 3 + x + 1);
-  return total;
 }
 
 static uint32_t part_1_forward_lookup(char *input)
