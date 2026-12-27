@@ -80,23 +80,6 @@ static void teardown(void)
   str_free(INPUT);
 }
 
-/**
-After staring at the ASCII representations of the characters U, D, L, and R for a while,
-and with a bit of trial and error, I found this hash function maps them to 0, 1, 2, and 3
-perfectly, and cheaply. This allows me to build a dense lookup table.
-
-|char| binary | hash |
-|----|--------|------|
-|   U| 1010101|     0|
-|   D| 1000100|     1|
-|   R| 1010010|     2|
-|   L| 1001100|     3|
- */
-static inline uint8_t hash_dir(uint8_t x)
-{
-  return (x ^ x >> 2) & 3;
-}
-
 static uint32_t part_1(char *input)
 {
   /*
@@ -106,20 +89,40 @@ static uint32_t part_1(char *input)
 
     Assuming the hash_dir function above as the second index, we create the lookup table
     for the neighbor in that direction.
-   */
-  static const uint8_t LOOKUP[4][10] = {
-    {0, 1, 2, 3, 1, 2, 3, 4, 5, 6},
-    {0, 4, 5, 6, 7, 8, 9, 7, 8, 9},
-    {0, 2, 3, 3, 5, 6, 6, 8, 9, 9},
-    {0, 1, 1, 2, 4, 4, 5, 7, 7, 8},
+
+    After staring at the ASCII representations of the characters U, D, L, and R for a
+    while, and with a bit of trial and error, I found this hash function maps them to 0,
+    1, 2, and 3 perfectly, and cheaply. This allows me to build a dense lookup table.
+
+    hash = (x ^ x >> 2) & 3;
+
+    |char| binary | hash |
+    |----|--------|------|
+    |   U| 1010101|     0|
+    |   D| 1000100|     1|
+    |   R| 1010010|     2|
+    |   L| 1001100|     3|
+
+    We will use this for below lookup table, to map the direction directly to the an index
+    out of 4.
+ */
+  static const uint64_t LOOKUP[4] = {
+    1ull << 4 | 2ull << 8 | 3ull << 12 | 1ull << 16 | 2ull << 20 | 3ull << 24 |
+      4ull << 28 | 5ull << 32 | 6ull << 36,
+    4ull << 4 | 5ull << 8 | 6ull << 12 | 7ull << 16 | 8ull << 20 | 9ull << 24 |
+      7ull << 28 | 8ull << 32 | 9ull << 36,
+    2ull << 4 | 3ull << 8 | 3ull << 12 | 5ull << 16 | 6ull << 20 | 6ull << 24 |
+      8ull << 28 | 9ull << 32 | 9ull << 36,
+    1ull << 4 | 1ull << 8 | 2ull << 12 | 4ull << 16 | 4ull << 20 | 5ull << 24 |
+      7ull << 28 | 7ull << 32 | 8ull << 36,
   };
   uint32_t total = 0;
-  uint8_t  digit = 5;
+  uint32_t digit = 5;
   for (char *c = input; *c != '\0'; ++c) {
     if (*c == '\n')
       total = total * 10 + digit;
     else
-      digit = LOOKUP[hash_dir(*c)][digit];
+      digit = (LOOKUP[(*c ^ *c >> 2) & 3] >> (digit << 2)) & 0xf;
   }
   return total;
 }
