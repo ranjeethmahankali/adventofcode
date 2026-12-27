@@ -68,11 +68,77 @@ Using the same instructions in your puzzle input, what is the correct bathroom c
 
 static char *INPUT = NULL;  // Read by setup, freed by teardown.
 
+/*
+  After staring at the ASCII representations of the characters U, D, L, and R for a
+  while, and with a bit of trial and error, I found this hash function maps them to 0,
+  1, 2, and 3 perfectly, and cheaply. This allows me to build a dense lookup table.
+
+  hash(x) -> (x ^ (x >> 2)) & 3;
+
+  |char| binary | hash |
+  |----|--------|------|
+  |   U| 1010101|     0|
+  |   D| 1000100|     1|
+  |   R| 1010010|     2|
+  |   L| 1001100|     3|
+
+  We will use this for below lookup table, to map the direction directly to the an index
+  out of 4.
+
+  Assuming the hash_dir function above as the second index, we create the lookup table
+  for the neighbor in that direction.
+
+  1 2 3         0 1 2
+  4 5 6   ===>  3 4 5    (we use 0 indexing)
+  7 8 9         6 7 8
+*/
+static const uint64_t PART_1_LOOKUP[4] = {
+  0ull | 1ull << 4 | 2ull << 8 | 0ull << 12 | 1ull << 16 | 2ull << 20 | 3ull << 24 |
+    4ull << 28 | 5ull << 32,
+  3ull | 4ull << 4 | 5ull << 8 | 6ull << 12 | 7ull << 16 | 8ull << 20 | 6ull << 24 |
+    7ull << 28 | 8ull << 32,
+  1ull | 2ull << 4 | 2ull << 8 | 4ull << 12 | 5ull << 16 | 5ull << 20 | 7ull << 24 |
+    8ull << 28 | 8ull << 32,
+  0ull | 0ull << 4 | 1ull << 8 | 3ull << 12 | 3ull << 16 | 4ull << 20 | 6ull << 24 |
+    6ull << 28 | 7ull << 32,
+};
+
+static inline uint32_t hash_dir(char const dir)
+{
+  return (dir ^ (dir >> 2)) & 3;
+}
+
+static uint64_t PART_1_4_MOVE_LOOKUP[256] = {0};
+
+static inline uint64_t fold_lookups(uint64_t const a, uint64_t const b)
+{
+  uint64_t out = 0;
+  for (uint32_t i = 0; i < 9; ++i) {
+    uint64_t pos = (a >> (i << 2)) & 0xf;
+    pos          = (b >> (pos << 2)) & 0xf;
+    out |= pos << (i << 2);
+  }
+  return out;
+}
+
 static void setup(void)
 {
   // read_file_as_string returns a heap allocated arr; it is only const to callers.
   INPUT = read_file_as_string("inputs/2016/day_2.txt");
   REQUIRE_WITH_MSG(INPUT != NULL, "Cannot read inputs/2016/day_2.txt");
+  // We build our look up tables for the reverse strided collapse thingy... I don't have a
+  // good name for this idea.
+  //
+  // First we compute 2 move table (size 16), then use that to compute a 4 move table. It
+  // is cheaper this way.
+  uint64_t TWO_MOVE_LOOKUP[16] = {0};
+  for (uint32_t i = 0; i < 16; ++i) {
+    TWO_MOVE_LOOKUP[i] = fold_lookups(PART_1_LOOKUP[(i >> 2) & 3], PART_1_LOOKUP[i & 3]);
+  }
+  for (uint32_t i = 0; i < 256; ++i) {
+    PART_1_4_MOVE_LOOKUP[i] =
+      fold_lookups(TWO_MOVE_LOOKUP[(i >> 4) & 0xf], TWO_MOVE_LOOKUP[i & 0xf]);
+  }
 }
 
 static void teardown(void)
@@ -117,41 +183,6 @@ end:
   return total;
 }
 
-/*
-  After staring at the ASCII representations of the characters U, D, L, and R for a
-  while, and with a bit of trial and error, I found this hash function maps them to 0,
-  1, 2, and 3 perfectly, and cheaply. This allows me to build a dense lookup table.
-
-  hash(x) -> (x ^ x >> 2) & 3;
-
-  |char| binary | hash |
-  |----|--------|------|
-  |   U| 1010101|     0|
-  |   D| 1000100|     1|
-  |   R| 1010010|     2|
-  |   L| 1001100|     3|
-
-  We will use this for below lookup table, to map the direction directly to the an index
-  out of 4.
-
-  Assuming the hash_dir function above as the second index, we create the lookup table
-  for the neighbor in that direction.
-
-  1 2 3         0 1 2
-  4 5 6   ===>  3 4 5    (we use 0 indexing)
-  7 8 9         6 7 8
-*/
-static const uint64_t PART_1_LOOKUP[4] = {
-  0ull | 1ull << 4 | 2ull << 8 | 0ull << 12 | 1ull << 16 | 2ull << 20 | 3ull << 24 |
-    4ull << 28 | 5ull << 32,
-  3ull | 4ull << 4 | 5ull << 8 | 6ull << 12 | 7ull << 16 | 8ull << 20 | 6ull << 24 |
-    7ull << 28 | 8ull << 32,
-  1ull | 2ull << 4 | 2ull << 8 | 4ull << 12 | 5ull << 16 | 5ull << 20 | 7ull << 24 |
-    8ull << 28 | 8ull << 32,
-  0ull | 0ull << 4 | 1ull << 8 | 3ull << 12 | 3ull << 16 | 4ull << 20 | 6ull << 24 |
-    6ull << 28 | 7ull << 32,
-};
-
 static uint32_t part_1_forward_lookup(char *input)
 {
   uint32_t total = 0;
@@ -161,7 +192,7 @@ static uint32_t part_1_forward_lookup(char *input)
       total = total * 10 + (digit + 1);
     else
       // We use our hash function for lookup.
-      digit = (PART_1_LOOKUP[(*c ^ (*c >> 2)) & 3] >> (digit << 2)) & 0xf;
+      digit = (PART_1_LOOKUP[hash_dir(*c)] >> (digit << 2)) & 0xf;
   }
   return total;
 }
@@ -174,19 +205,12 @@ static uint32_t part_1_reverse_collapse(char *input_str)
   while (!sv_is_empty(input)) {
     StrView line = sv_split_line(&input);
     // Initially assume the button can be anywhere.
-    uint64_t folded = 1ull << 4 | 2ull << 8 | 3ull << 12 | 4ull << 16 | 5ull << 20 |
-                      6ull << 24 | 7ull << 28 | 8ull << 32;
-    for (char *c = line.end - 1; c >= line.start; --c) {
+    char    *c      = line.end - 1;
+    uint64_t folded = PART_1_LOOKUP[hash_dir(*(c--))];
+    while (c >= line.start) {
       // This table contains the subset of positions that the button can be present at,
-      // after this movement. We fold this in.
-      uint64_t const table = PART_1_LOOKUP[(*c ^ (*c >> 2)) & 3];  // Our hash function.
-      uint64_t       next  = 0;
-      for (uint32_t i = 0; i < 9; ++i) {
-        uint64_t pos = (table >> (i << 2)) & 0xf;
-        pos          = folded >> (pos << 2) & 0xf;  // Map the position through folded.
-        next |= pos << (i << 2);
-      }
-      folded = next;
+      // after this movement. We fold this in. We use our hash function here.
+      folded = fold_lookups(PART_1_LOOKUP[hash_dir(*(c--))], folded);
       // We want to check whether the same 4 bit pattern repeats 9 times. If it does, then
       // we collapsed to one answer, and can bail immediately. Earlier, I tried a single
       // one_hot bitmask to keep track of the `pos` we saw in above loop. That works fine,
@@ -203,6 +227,46 @@ static uint32_t part_1_reverse_collapse(char *input_str)
       // powers of 16 in hex looks like all ones. So the rhs below is just the lowest 4
       // bits of `folded` repeated 9 times. If that is equal to folded, we collapsed to
       // one answer.
+      if (folded == (folded & 0xf) * 0x111111111) {
+        digit = folded & 0xf;
+        goto collapse;
+      }
+    }
+    // The lookup table didn't collapse, so we lookup with the initial position.
+    digit = (folded >> (digit << 2)) & 0xf;
+  collapse:
+    total = total * 10 + digit + 1;
+  }
+  return total;
+}
+
+static uint64_t part_1_strided_reverse_collapse(char *input_str)
+{
+  StrView  input = sv_trim(sv_from_str(input_str));
+  uint32_t total = 0;
+  uint32_t digit = 4;  // 5 - but we use 0 indexing.
+  while (!sv_is_empty(input)) {
+    StrView line = sv_split_line(&input);
+    // Initially assume the button can be anywhere.
+    char    *c            = line.end - 1;
+    uint64_t folded       = PART_1_LOOKUP[hash_dir(*(c--))];
+    char    *start_plus_3 = line.start + 3;
+    // This is the same as the previous method, except we use our 4 move precomputed
+    // lookup table first to stride over the input 4 at a time in reverse, and do 1 move
+    // at a time for the tail end.
+    while (c > start_plus_3) {
+      uint32_t mask = hash_dir(*(c--));
+      mask |= hash_dir(*(c--)) << 2;
+      mask |= hash_dir(*(c--)) << 4;
+      mask |= hash_dir(*(c--)) << 6;
+      folded = fold_lookups(PART_1_4_MOVE_LOOKUP[mask], folded);
+      if (folded == (folded & 0xf) * 0x111111111) {
+        digit = folded & 0xf;
+        goto collapse;
+      }
+    }
+    while (c >= line.start) {
+      folded = fold_lookups(PART_1_LOOKUP[hash_dir(*(c--))], folded);
       if (folded == (folded & 0xf) * 0x111111111) {
         digit = folded & 0xf;
         goto collapse;
@@ -282,6 +346,8 @@ static void t_part_1(void)
   REQUIRE(part_1_forward_lookup(INPUT) == 35749);
   REQUIRE(part_1_reverse_collapse(INPUT) == 35749);
   REQUIRE(part_1_reverse_collapse(INPUT) == 35749);
+  REQUIRE(part_1_strided_reverse_collapse(INPUT) == 35749);
+  REQUIRE(part_1_strided_reverse_collapse(INPUT) == 35749);
 }
 
 static void t_part_2(void)
@@ -295,7 +361,7 @@ static void t_part_2(void)
 
 static void b_part_1(void)
 {
-  uint32_t const answer = part_1_reverse_collapse(INPUT);
+  uint32_t const answer = part_1_strided_reverse_collapse(INPUT);
   black_box(&answer);
 }
 
