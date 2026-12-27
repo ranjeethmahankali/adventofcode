@@ -140,27 +140,12 @@ static const uint64_t PART_1_LOOKUP[4] = {
     6ull << 28 | 7ull << 32,
 };
 
-static const char PART_2_KEYPAD[] = "123456789ABCD";
-
-/// Hand write the lookup with the same 4 bit packing, same zero indexing of part 1.
-static const uint64_t PART_2_LOOKUP[4] = {
-  0ull | 1ull << 4 | 0ull << 8 | 3ull << 12 | 4ull << 16 | 1ull << 20 | 2ull << 24 |
-    3ull << 28 | 8ull << 32 | 5ull << 36 | 6ull << 40 | 7ull << 44 | 10ull << 48,
-  2ull | 5ull << 4 | 6ull << 8 | 7ull << 12 | 4ull << 16 | 9ull << 20 | 10ull << 24 |
-    11ull << 28 | 8ull << 32 | 9ull << 36 | 12ull << 40 | 11ull << 44 | 12ull << 48,
-  0ull | 2ull << 4 | 3ull << 8 | 3ull << 12 | 5ull << 16 | 6ull << 20 | 7ull << 24 |
-    8ull << 28 | 8ull << 32 | 10ull << 36 | 11ull << 40 | 11ull << 44 | 12ull << 48,
-  0ull | 1ull << 4 | 1ull << 8 | 2ull << 12 | 4ull << 16 | 4ull << 20 | 5ull << 24 |
-    6ull << 28 | 7ull << 32 | 9ull << 36 | 9ull << 40 | 10ull << 44 | 12ull << 48,
-};
-
 static inline uint32_t hash_dir(char const dir)
 {
   return (dir ^ (dir >> 2)) & 3;
 }
 
 static uint64_t PART_1_4_MOVE_LOOKUP[256] = {0};
-static uint64_t PART_2_4_MOVE_LOOKUP[256] = {0};
 
 static inline uint64_t fold_lookups_part_1(uint64_t const a, uint64_t const b)
 {
@@ -332,6 +317,22 @@ static void part_2_with_grid(char *input, char output[MAX_OUTPUT])
   }
   if (!pressed) output[write++] = KEYPAD[y * 5 + x];
 }
+
+static const char PART_2_KEYPAD[] = "123456789ABCD";
+
+/// Hand write the lookup with the same 4 bit packing, same zero indexing of part 1.
+static const uint64_t PART_2_LOOKUP[4] = {
+  0ull | 1ull << 4 | 0ull << 8 | 3ull << 12 | 4ull << 16 | 1ull << 20 | 2ull << 24 |
+    3ull << 28 | 8ull << 32 | 5ull << 36 | 6ull << 40 | 7ull << 44 | 10ull << 48,
+  2ull | 5ull << 4 | 6ull << 8 | 7ull << 12 | 4ull << 16 | 9ull << 20 | 10ull << 24 |
+    11ull << 28 | 8ull << 32 | 9ull << 36 | 12ull << 40 | 11ull << 44 | 12ull << 48,
+  0ull | 2ull << 4 | 3ull << 8 | 3ull << 12 | 5ull << 16 | 6ull << 20 | 7ull << 24 |
+    8ull << 28 | 8ull << 32 | 10ull << 36 | 11ull << 40 | 11ull << 44 | 12ull << 48,
+  0ull | 1ull << 4 | 1ull << 8 | 2ull << 12 | 4ull << 16 | 4ull << 20 | 5ull << 24 |
+    6ull << 28 | 7ull << 32 | 9ull << 36 | 9ull << 40 | 10ull << 44 | 12ull << 48,
+};
+
+static uint64_t PART_2_4_MOVE_LOOKUP[256] = {0};
 
 /**
 For part_1, I went through multiple progressive iterations, of speed up as I built up my
