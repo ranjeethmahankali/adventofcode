@@ -110,7 +110,7 @@ static inline uint32_t hash_dir(char const dir)
 
 static uint64_t PART_1_4_MOVE_LOOKUP[256] = {0};
 
-static inline uint64_t fold_lookups(uint64_t const a, uint64_t const b)
+static inline uint64_t fold_lookups_part_1(uint64_t const a, uint64_t const b)
 {
   uint64_t out = 0;
   for (uint32_t i = 0; i < 9; ++i) {
@@ -133,11 +133,12 @@ static void setup(void)
   // is cheaper this way.
   uint64_t TWO_MOVE_LOOKUP[16] = {0};
   for (uint32_t i = 0; i < 16; ++i) {
-    TWO_MOVE_LOOKUP[i] = fold_lookups(PART_1_LOOKUP[(i >> 2) & 3], PART_1_LOOKUP[i & 3]);
+    TWO_MOVE_LOOKUP[i] =
+      fold_lookups_part_1(PART_1_LOOKUP[(i >> 2) & 3], PART_1_LOOKUP[i & 3]);
   }
   for (uint32_t i = 0; i < 256; ++i) {
     PART_1_4_MOVE_LOOKUP[i] =
-      fold_lookups(TWO_MOVE_LOOKUP[(i >> 4) & 0xf], TWO_MOVE_LOOKUP[i & 0xf]);
+      fold_lookups_part_1(TWO_MOVE_LOOKUP[(i >> 4) & 0xf], TWO_MOVE_LOOKUP[i & 0xf]);
   }
 }
 
@@ -210,7 +211,7 @@ static uint32_t part_1_reverse_collapse(char *input_str)
     while (c >= line.start) {
       // This table contains the subset of positions that the button can be present at,
       // after this movement. We fold this in. We use our hash function here.
-      folded = fold_lookups(PART_1_LOOKUP[hash_dir(*(c--))], folded);
+      folded = fold_lookups_part_1(PART_1_LOOKUP[hash_dir(*(c--))], folded);
       // We want to check whether the same 4 bit pattern repeats 9 times. If it does, then
       // we collapsed to one answer, and can bail immediately. Earlier, I tried a single
       // one_hot bitmask to keep track of the `pos` we saw in above loop. That works fine,
@@ -259,14 +260,14 @@ static uint64_t part_1_strided_reverse_collapse(char *input_str)
       mask |= hash_dir(*(c--)) << 2;
       mask |= hash_dir(*(c--)) << 4;
       mask |= hash_dir(*(c--)) << 6;
-      folded = fold_lookups(PART_1_4_MOVE_LOOKUP[mask], folded);
+      folded = fold_lookups_part_1(PART_1_4_MOVE_LOOKUP[mask], folded);
       if (folded == (folded & 0xf) * 0x111111111) {
         digit = folded & 0xf;
         goto collapse;
       }
     }
     while (c >= line.start) {
-      folded = fold_lookups(PART_1_LOOKUP[hash_dir(*(c--))], folded);
+      folded = fold_lookups_part_1(PART_1_LOOKUP[hash_dir(*(c--))], folded);
       if (folded == (folded & 0xf) * 0x111111111) {
         digit = folded & 0xf;
         goto collapse;
