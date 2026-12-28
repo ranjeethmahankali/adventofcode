@@ -42,10 +42,8 @@ static struct Result
     StrView chksum = {0};
     // Parse by exploiting the fact that the checksum and the sector id are at fixed
     // offsets from the end of the line.
-    chksum.start         = line.end - 6;
-    chksum.end           = line.end - 1;
-    bool in_checksum[26] = {0};
-    for (char *c = chksum.start; c < chksum.end; ++c) in_checksum[*c - 'a'] = true;
+    chksum.start = line.end - 6;
+    chksum.end   = line.end - 1;
     // We will keep the id string around, and only parse at the end, if the room is valid.
     StrView idstr = {.start = line.end - 10, .end = line.end - 7};
     // Trim the id, the checksum, and the trailing hyphen.
@@ -64,7 +62,7 @@ static struct Result
       char const     jletter = chksum.start[j];
       uint8_t const  icount  = counts[iletter - 'a'];
       uint8_t const  jcount  = counts[jletter - 'a'];
-      if (icount < jcount || (icount == jcount && iletter > jletter)) {
+      if (icount < jcount || (icount == jcount && iletter >= jletter)) {
         valid = false;
         break;
       }
@@ -72,21 +70,22 @@ static struct Result
     if (!valid) continue;
     // Last letter of the checksum is the cutoff for the top-5. Go over the counts, and
     // ensure that any letter that is below the cutoff is not present in the chksum.
-    char const    cutoff_letter = chksum.start[4];
-    uint8_t const cutoff_count  = counts[cutoff_letter - 'a'];
+    char const    cutoff_letter  = chksum.start[4];
+    uint8_t const cutoff_count   = counts[cutoff_letter - 'a'];
+    uint32_t      n_above_cutoff = 0;
     for (uint32_t i = 0; i < 26; ++i) {
       char const letter = 'a' + (uint8_t)i;
-      bool const below_cutoff =
-        counts[i] < cutoff_count || (counts[i] == cutoff_count && letter > cutoff_letter);
-      if (below_cutoff == in_checksum[i]) {
-        valid = false;
-        break;
-      }
+      bool const is_above =
+        counts[i] > cutoff_count || (counts[i] == cutoff_count && letter < cutoff_letter);
+      n_above_cutoff += is_above;
     }
-    if (!valid) continue;
+    if (n_above_cutoff != 4) continue;
     uint32_t id = 0;
     for (char *c = idstr.start; c < idstr.end; ++c) id = id * 10 + (*c - '0');
     result.part_1_total += id;
+    // We're looking for the room 'northpole object storage' which needs to have a length
+    // of 24, with hyphens at 9 and 16.
+    if (sv_len(line) != 24 || line.start[9] != '-' || line.start[16] != '-') continue;
     // Now handle the part-2 decryption logic.
     char decrypted[10] = {0};
     decrypted[9]       = '\0';
