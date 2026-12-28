@@ -66,8 +66,6 @@ Using the same instructions in your puzzle input, what is the correct bathroom c
 #include <string.h>
 #include <util.h>
 
-static char *INPUT = NULL;  // Read by setup, freed by teardown.
-
 static uint32_t part_1_with_grid(char *input)
 {
   uint32_t total = 0;
@@ -122,8 +120,8 @@ end:
   We will use this for below lookup table, to map the direction directly to the an index
   out of 4.
 
-  Assuming the hash_dir function above as the second index, we create the lookup table
-  for the neighbor in that direction.
+  Assuming the hash_dir function as the second index, we create the lookup table for the
+  neighbor in that direction.
 
   1 2 3         0 1 2
   4 5 6   ===>  3 4 5    (we use 0 indexing)
@@ -379,11 +377,7 @@ static void part_2_strided_reverse_collapse(char *input_str, char output[MAX_OUT
   }
 }
 
-static char EXAMPLE[] =
-  "ULL\n"
-  "RRDDD\n"
-  "LURDL\n"
-  "UUUUD\n";
+static char *INPUT = NULL;  // Read by setup, freed by teardown.
 
 static void setup(void)
 {
@@ -424,6 +418,20 @@ static void teardown(void)
   str_free(INPUT);
 }
 
+static void t_check_hash()
+{
+  REQUIRE(hash_dir('L') == 0);
+  REQUIRE(hash_dir('D') == 1);
+  REQUIRE(hash_dir('R') == 2);
+  REQUIRE(hash_dir('U') == 3);
+}
+
+static char EXAMPLE[] =
+  "ULL\n"
+  "RRDDD\n"
+  "LURDL\n"
+  "UUUUD\n";
+
 static void t_part_1(void)
 {
   REQUIRE(part_1_with_grid(EXAMPLE) == 1985);
@@ -463,6 +471,7 @@ static void b_part_2(void)
 }
 
 static Case const TESTS[] = {
+  {"check_hash_function", t_check_hash},
   {"part_1", t_part_1},
   {"part_2", t_part_2},
 };
