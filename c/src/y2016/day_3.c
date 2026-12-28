@@ -63,7 +63,7 @@ static uint32_t part_1_naive_approach(char *input)
   return total;
 }
 
-static inline uint16_t parse_digits(char *c)
+static inline uint16_t parse_three_digits(char *c)
 {
   return (*c & 0xf) * 100 + (*(c + 1) & 0xf) * 10 + (*(c + 2) & 0xf);
 }
@@ -77,8 +77,9 @@ static uint32_t part_1_specialized_parsing(char *input)
   size_t const rows  = count / 16;
   uint32_t     total = 0;
   for (size_t row = 0; row < rows; ++row, input += 16) {
-    uint16_t sides[3] = {
-      parse_digits(input + 2), parse_digits(input + 7), parse_digits(input + 12)};
+    uint16_t sides[3] = {parse_three_digits(input + 2),
+                         parse_three_digits(input + 7),
+                         parse_three_digits(input + 12)};
     if (sides[0] + sides[1] > sides[2] && sides[1] + sides[2] > sides[0] &&
         sides[2] + sides[0] > sides[1]) {
       ++total;
@@ -98,9 +99,9 @@ static uint32_t part_2(char *input)
   for (size_t row = 0; row < rows;) {
     uint16_t sides[3][3] = {0};
     for (size_t i = 0; i < 3; ++i, ++row, input += 16) {
-      sides[i][0] = parse_digits(input + 2);
-      sides[i][1] = parse_digits(input + 7);
-      sides[i][2] = parse_digits(input + 12);
+      sides[i][0] = parse_three_digits(input + 2);
+      sides[i][1] = parse_three_digits(input + 7);
+      sides[i][2] = parse_three_digits(input + 12);
     }
     for (size_t col = 0; col < 3; ++col) {
       if (sides[0][col] + sides[1][col] > sides[2][col] &&
