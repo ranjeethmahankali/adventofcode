@@ -41,20 +41,15 @@ static struct Result
   while (!sv_is_empty(input)) {
     StrView line   = sv_split_line(&input);
     StrView chksum = {0};
-    // Parse by exploiting the fact that the checksum and the sector id are at fixed
-    // offsets from the end of the line.
+    // Parsing exploits the fixed layout near the tail.
     chksum.start = line.end - 6;
     chksum.end   = line.end - 1;
     // We will keep the id string around, and only parse at the end, if the room is valid.
     StrView idstr = {.start = line.end - 10, .end = line.end - 7};
-    // Trim the id, the checksum, and the trailing hyphen.
-    line.end -= 11;
-    // Now we count the occurrences.
-    memset(counts, 0, 26);
+    line.end -= 11;         // Trim the id, the checksum, and the trailing hyphen.
+    memset(counts, 0, 26);  // Now we count the occurrences.
     for (char *c = line.start; c < line.end; ++c) ++counts[*c - 'a'];
-    // Check if this line is valid. First ensure the checksum letters are sorted per
-    // counts.
-    bool valid = true;
+    bool valid = true;  // Check if this room is valid.
     for (uint32_t i = 0; i < 4; ++i) {
       uint32_t const j       = i + 1;
       char const     iletter = chksum.start[i];
