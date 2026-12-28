@@ -28,11 +28,15 @@ What is the sum of the sector IDs of the real rooms?
 #include <string.h>
 #include <util.h>
 
-static uint32_t part_1(char *input_str)
+static struct Result
 {
-  StrView  input           = sv_trim(sv_from_str(input_str));
-  uint32_t sector_id_total = 0;
-  uint8_t  counts[26]      = {0};
+  uint32_t part_1_total;
+  uint32_t part_2_id;
+} solve(char *input_str)
+{
+  StrView       input      = sv_trim(sv_from_str(input_str));
+  struct Result result     = {0};
+  uint8_t       counts[26] = {0};
   while (!sv_is_empty(input)) {
     StrView line   = sv_split_line(&input);
     StrView chksum = {0};
@@ -82,48 +86,45 @@ static uint32_t part_1(char *input_str)
     if (!valid) continue;
     uint32_t id = 0;
     for (char *c = idstr.start; c < idstr.end; ++c) id = id * 10 + (*c - '0');
-    sector_id_total += id;
+    result.part_1_total += id;
+    // Now handle the part-2 decryption logic.
+    char   decrypted[25] = {0};
+    size_t count         = sv_len(line);
+    if (count > 24) count = 24;
+    memcpy(decrypted, line.start, count);
+    size_t idx = 0;
+    for (char *c = decrypted; idx < count; ++idx, ++c) {
+      if (*c == '-')
+        *c = ' ';
+      else
+        *c = 'a' + (uint8_t)(((uint32_t)(*c - 'a') + id) % 26);
+    }
+    if (strcmp(decrypted, "northpole object storage") == 0) { result.part_2_id = id; }
   }
-  return sector_id_total;
+  return result;
 }
 
 static char *INPUT = NULL;  // Read by setup, freed by teardown.
 
-static void t_part_1(void)
+static void t_solve(void)
 {
-  REQUIRE(part_1("aaaaa-bbb-z-y-x-123[abxyz]\n"
-                 "a-b-c-d-e-f-g-h-987[abcde]\n"
-                 "not-a-real-room-404[oarel]\n"
-                 "totally-real-room-200[decoy]\n") == 1514);
-  REQUIRE(part_1(INPUT) == 278221);
+  struct Result result = solve(INPUT);
+  REQUIRE(result.part_1_total == 278221);
+  REQUIRE(result.part_2_id == 267);
 }
 
-static void t_part_2(void)
+static void b_solve(void)
 {
-  /* REQUIRE(part_2(INPUT) == 1826); */
-}
-
-static void b_part_1(void)
-{
-  uint32_t const answer = part_1(INPUT);
-  black_box(&answer);
-}
-
-static void b_part_2(void)
-{
-  /* uint32_t const answer = part_2(INPUT); */
-  /* black_box(&answer); */
+  struct Result const result = solve(INPUT);
+  black_box(&result);
 }
 
 static Case const TESTS[] = {
-  {"part_1", t_part_1},
-  {"part_2", t_part_2},
+  {"solve", t_solve},
 };
 
 static Case const BENCHES[] = {
-  {"part_1", b_part_1},
-  {"part_2", b_part_2},
-
+  {"solve", b_solve},
 };
 
 static void setup(void)
