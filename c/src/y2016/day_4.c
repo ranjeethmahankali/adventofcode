@@ -1,0 +1,149 @@
+// clang-format off
+/**
+--- Day 4: Security Through Obscurity ---
+
+Finally, you come across an information kiosk with a list of rooms. Of course, the list is encrypted and full of decoy data, but the
+instructions to decode the list are barely hidden nearby. Better remove the decoy data first.
+
+Each room consists of an encrypted name (lowercase letters separated by dashes) followed by a dash, a sector ID, and a checksum in
+square brackets.
+
+A room is real (not a decoy) if the checksum is the five most common letters in the encrypted name, in order, with ties broken by
+alphabetization. For example:
+
+* aaaaa-bbb-z-y-x-123[abxyz] is a real room because the most common letters are a (5), b (3), and then a tie between x, y, and z, which
+ are listed alphabetically.
+* a-b-c-d-e-f-g-h-987[abcde] is a real room because although the letters are all tied (1 of each), the first five are listed alphabetically.
+* not-a-real-room-404[oarel] is a real room.
+* totally-real-room-200[decoy] is not.
+
+Of the real rooms from the list above, the sum of their sector IDs is 1514.
+
+What is the sum of the sector IDs of the real rooms?
+*/
+// clang-format on
+
+#include <harness.h>
+#include <stdint.h>
+#include <string.h>
+#include <util.h>
+
+static uint32_t part_1(char *input_str)
+{
+  StrView  input           = sv_trim(sv_from_str(input_str));
+  uint32_t sector_id_total = 0;
+  uint8_t  counts[26]      = {0};
+  while (!sv_is_empty(input)) {
+    StrView line   = sv_split_line(&input);
+    StrView chksum = {0};
+    // Parse by exploiting the fact that the checksum and the sector id are at fixed
+    // offsets from the end of the line.
+    chksum.start         = line.end - 6;
+    chksum.end           = line.end - 1;
+    bool in_checksum[26] = {0};
+    for (char *c = chksum.start; c < chksum.end; ++c) in_checksum[*c - 'a'] = true;
+    // We will keep the id string around, and only parse at the end, if the room is valid.
+    StrView idstr = {.start = line.end - 10, .end = line.end - 7};
+    // Trim the id, the checksum, and the trailing hyphen.
+    line.end -= 11;
+    // Now we count the occurrences.
+    memset(counts, 0, 26);
+    for (char *c = line.start; c < line.end; ++c) {
+      if (*c != '-') ++counts[*c - 'a'];
+    }
+    // Check if this line is valid. First ensure the checksum letters are sorted per
+    // counts.
+    bool valid = true;
+    for (uint32_t i = 0; i < 4; ++i) {
+      uint32_t const j       = i + 1;
+      char const     iletter = chksum.start[i];
+      char const     jletter = chksum.start[j];
+      uint8_t const  icount  = counts[iletter - 'a'];
+      uint8_t const  jcount  = counts[jletter - 'a'];
+      if (icount < jcount || (icount == jcount && iletter > jletter)) {
+        valid = false;
+        break;
+      }
+    }
+    if (!valid) continue;
+    // Last letter of the checksum is the cutoff for the top-5. Go over the counts, and
+    // ensure that any letter that is below the cutoff is not present in the chksum.
+    char const    cutoff_letter = chksum.start[4];
+    uint8_t const cutoff_count  = counts[cutoff_letter - 'a'];
+    for (uint32_t i = 0; i < 26; ++i) {
+      char const letter = 'a' + (uint8_t)i;
+      bool const below_cutoff =
+        counts[i] < cutoff_count || (counts[i] == cutoff_count && letter > cutoff_letter);
+      if (below_cutoff == in_checksum[i]) {
+        valid = false;
+        break;
+      }
+    }
+    if (!valid) continue;
+    uint32_t id = 0;
+    for (char *c = idstr.start; c < idstr.end; ++c) id = id * 10 + (*c - '0');
+    sector_id_total += id;
+  }
+  return sector_id_total;
+}
+
+static char *INPUT = NULL;  // Read by setup, freed by teardown.
+
+static void t_part_1(void)
+{
+  REQUIRE(part_1("aaaaa-bbb-z-y-x-123[abxyz]\n"
+                 "a-b-c-d-e-f-g-h-987[abcde]\n"
+                 "not-a-real-room-404[oarel]\n"
+                 "totally-real-room-200[decoy]\n") == 1514);
+  REQUIRE(part_1(INPUT) == 278221);
+}
+
+static void t_part_2(void)
+{
+  /* REQUIRE(part_2(INPUT) == 1826); */
+}
+
+static void b_part_1(void)
+{
+  uint32_t const answer = part_1(INPUT);
+  black_box(&answer);
+}
+
+static void b_part_2(void)
+{
+  /* uint32_t const answer = part_2(INPUT); */
+  /* black_box(&answer); */
+}
+
+static Case const TESTS[] = {
+  {"part_1", t_part_1},
+  {"part_2", t_part_2},
+};
+
+static Case const BENCHES[] = {
+  {"part_1", b_part_1},
+  {"part_2", b_part_2},
+
+};
+
+static void setup(void)
+{
+  // read_file_as_string returns a heap allocated arr; it is only const to callers.
+  INPUT = read_file_as_string("inputs/2016/day_4.txt");
+  REQUIRE_WITH_MSG(INPUT != NULL, "Cannot read inputs/2016/day_4.txt");
+}
+
+static void teardown(void)
+{
+  str_free(INPUT);
+}
+
+Day const DAY_2016_4 = {
+  .name      = "2016_day_4",
+  .setup     = setup,
+  .teardown  = teardown,
+  .tests     = TESTS,
+  .n_tests   = ARRAY_LEN(TESTS),
+  .benches   = BENCHES,
+  .n_benches = ARRAY_LEN(BENCHES),
+};
