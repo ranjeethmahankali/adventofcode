@@ -35,9 +35,10 @@ In your puzzle input, and instead reading by columns, how many of the listed tri
 
 #include <harness.h>
 #include <stdint.h>
+#include <string.h>
 #include <util.h>
 
-static uint32_t part_1(char *input)
+static uint32_t part_1_naive_approach(char *input)
 {
   uint32_t total = 0;
   for (char *c = input; *c != '\0';) {
@@ -54,6 +55,30 @@ static uint32_t part_1(char *input)
       sides[i] = side;
     }
     while (*c == '\n') ++c;  // Skip the new line.
+    if (sides[0] + sides[1] > sides[2] && sides[1] + sides[2] > sides[0] &&
+        sides[2] + sides[0] > sides[1]) {
+      ++total;
+    }
+  }
+  return total;
+}
+
+static inline uint16_t parse_digits(char *c)
+{
+  return (*c & 0xf) * 100 + (*(c + 1) & 0xf) * 10 + (*(c + 2) & 0xf);
+}
+
+static uint32_t part_1_specialized_parsing(char *input)
+{
+  size_t const count = strlen(input);
+  REQUIRE_WITH_MSG(
+    count % 16 == 0,
+    "Our specialized parsing a multiple of 3 lines, with each line at 16 bytes.");
+  size_t const rows  = count / 16;
+  uint32_t     total = 0;
+  for (size_t row = 0; row < rows; ++row, input += 16) {
+    uint16_t sides[3] = {
+      parse_digits(input + 2), parse_digits(input + 7), parse_digits(input + 12)};
     if (sides[0] + sides[1] > sides[2] && sides[1] + sides[2] > sides[0] &&
         sides[2] + sides[0] > sides[1]) {
       ++total;
@@ -94,22 +119,12 @@ static uint32_t part_2(char *input)
 
 static char *INPUT = NULL;  // Read by setup, freed by teardown.
 
-static void setup(void)
-{
-  // read_file_as_string returns a heap allocated arr; it is only const to callers.
-  INPUT = read_file_as_string("inputs/2016/day_3.txt");
-  REQUIRE_WITH_MSG(INPUT != NULL, "Cannot read inputs/2016/day_3.txt");
-}
-
-static void teardown(void)
-{
-  str_free(INPUT);
-}
-
 static void t_part_1(void)
 {
-  REQUIRE(part_1("    5   10   25") == 0);
-  REQUIRE(part_1(INPUT) == 982);
+  REQUIRE(part_1_naive_approach("    5   10   25\n") == 0);
+  REQUIRE(part_1_naive_approach(INPUT) == 982);
+  REQUIRE(part_1_specialized_parsing("    5   10   25\n") == 0);
+  REQUIRE(part_1_specialized_parsing(INPUT) == 982);
 }
 
 static void t_part_2(void)
@@ -119,7 +134,7 @@ static void t_part_2(void)
 
 static void b_part_1(void)
 {
-  uint32_t const answer = part_1(INPUT);
+  uint32_t const answer = part_1_specialized_parsing(INPUT);
   black_box(&answer);
 }
 
@@ -139,6 +154,18 @@ static Case const BENCHES[] = {
   {"part_2", b_part_2},
 
 };
+
+static void setup(void)
+{
+  // read_file_as_string returns a heap allocated arr; it is only const to callers.
+  INPUT = read_file_as_string("inputs/2016/day_3.txt");
+  REQUIRE_WITH_MSG(INPUT != NULL, "Cannot read inputs/2016/day_3.txt");
+}
+
+static void teardown(void)
+{
+  str_free(INPUT);
+}
 
 Day const DAY_2016_3 = {
   .name      = "2016_day_3",
