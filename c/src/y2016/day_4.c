@@ -88,18 +88,12 @@ static struct Result
     for (char *c = idstr.start; c < idstr.end; ++c) id = id * 10 + (*c - '0');
     result.part_1_total += id;
     // Now handle the part-2 decryption logic.
-    char   decrypted[25] = {0};
-    size_t count         = sv_len(line);
-    if (count > 24) count = 24;
-    memcpy(decrypted, line.start, count);
-    size_t idx = 0;
-    for (char *c = decrypted; idx < count; ++idx, ++c) {
-      if (*c == '-')
-        *c = ' ';
-      else
-        *c = 'a' + (uint8_t)(((uint32_t)(*c - 'a') + id) % 26);
+    char decrypted[10] = {0};
+    decrypted[9]       = '\0';
+    for (uint32_t i = 0; i < 9; ++i) {
+      decrypted[i] = 'a' + (uint8_t)(((uint32_t)(line.start[i] - 'a') + id) % 26);
     }
-    if (strcmp(decrypted, "northpole object storage") == 0) { result.part_2_id = id; }
+    if (strcmp(decrypted, "northpole") == 0) { result.part_2_id = id; }
   }
   return result;
 }
