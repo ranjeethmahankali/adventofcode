@@ -30,6 +30,36 @@ static uint32_t part_1(char *input)
   return total;
 }
 
+static uint32_t part_2(char *input)
+{
+  uint32_t total = 0;
+  for (char *c = input; *c != '\0';) {
+    uint32_t sides[3][3];
+    for (uint32_t row = 0; row < 3; ++row) {
+      for (uint32_t col = 0; col < 3; ++col) {
+        uint32_t side       = 0;
+        char    *end        = c + 5;
+        uint32_t multiplier = 1;
+        for (char *read = end - 1; read >= c && *read != ' '; --read) {
+          side += multiplier * (*read - '0');
+          multiplier *= 10;
+        }
+        c               = end;
+        sides[col][row] = side;
+      }
+      while (*c == '\n') ++c;  // Skip the new line.
+    }
+    for (uint32_t col = 0; col < 3; ++col) {
+      if (sides[col][0] + sides[col][1] > sides[col][2] &&
+          sides[col][1] + sides[col][2] > sides[col][0] &&
+          sides[col][2] + sides[col][0] > sides[col][1]) {
+        ++total;
+      }
+    }
+  }
+  return total;
+}
+
 static char *INPUT = NULL;  // Read by setup, freed by teardown.
 
 static void setup(void)
@@ -52,7 +82,7 @@ static void t_part_1(void)
 
 static void t_part_2(void)
 {
-  TODO("Incomplete");
+  REQUIRE(part_2(INPUT) == 1826);
 }
 
 static void b_part_1(void)
@@ -63,7 +93,8 @@ static void b_part_1(void)
 
 static void b_part_2(void)
 {
-  TODO("Incomplete");
+  uint32_t const answer = part_2(INPUT);
+  black_box(&answer);
 }
 
 static Case const TESTS[] = {
