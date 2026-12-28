@@ -89,27 +89,23 @@ static uint32_t part_1_specialized_parsing(char *input)
 
 static uint32_t part_2(char *input)
 {
-  uint32_t total = 0;
-  for (char *c = input; *c != '\0';) {
-    uint32_t sides[3][3];
-    for (uint32_t row = 0; row < 3; ++row) {
-      for (uint32_t col = 0; col < 3; ++col) {
-        uint32_t side       = 0;
-        char    *end        = c + 5;
-        uint32_t multiplier = 1;
-        for (char *read = end - 1; read >= c && *read != ' '; --read) {
-          side += multiplier * (*read - '0');
-          multiplier *= 10;
-        }
-        c               = end;
-        sides[col][row] = side;
-      }
-      while (*c == '\n') ++c;  // Skip the new line.
+  size_t const count = strlen(input);
+  REQUIRE_WITH_MSG(
+    count % 16 == 0,
+    "Our specialized parsing a multiple of 3 lines, with each line at 16 bytes.");
+  size_t const rows  = count / 16;
+  uint32_t     total = 0;
+  for (size_t row = 0; row < rows;) {
+    uint16_t sides[3][3] = {0};
+    for (size_t i = 0; i < 3; ++i, ++row, input += 16) {
+      sides[i][0] = parse_digits(input + 2);
+      sides[i][1] = parse_digits(input + 7);
+      sides[i][2] = parse_digits(input + 12);
     }
-    for (uint32_t col = 0; col < 3; ++col) {
-      if (sides[col][0] + sides[col][1] > sides[col][2] &&
-          sides[col][1] + sides[col][2] > sides[col][0] &&
-          sides[col][2] + sides[col][0] > sides[col][1]) {
+    for (size_t col = 0; col < 3; ++col) {
+      if (sides[0][col] + sides[1][col] > sides[2][col] &&
+          sides[1][col] + sides[2][col] > sides[0][col] &&
+          sides[2][col] + sides[0][col] > sides[1][col]) {
         ++total;
       }
     }
