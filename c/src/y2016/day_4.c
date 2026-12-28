@@ -100,6 +100,11 @@ static char *INPUT = NULL;  // Read by setup, freed by teardown.
 
 static void t_solve(void)
 {
+  REQUIRE(solve("aaaaa-bbb-z-y-x-123[abxyz]\n"
+                "a-b-c-d-e-f-g-h-987[abcde]\n"
+                "not-a-real-room-404[oarel]\n"
+                "totally-real-room-200[decoy]\n")
+            .part_1_total == 1514);
   struct Result result = solve(INPUT);
   REQUIRE(result.part_1_total == 278221);
   REQUIRE(result.part_2_id == 267);
