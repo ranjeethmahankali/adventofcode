@@ -34,9 +34,10 @@ static struct Result
   uint32_t part_2_id;
 } solve(char *input_str)
 {
-  StrView       input      = sv_trim(sv_from_str(input_str));
-  struct Result result     = {0};
-  uint8_t       counts[26] = {0};
+  StrView       input           = sv_trim(sv_from_str(input_str));
+  struct Result result          = {0};
+  uint8_t       all_counts[256] = {0};
+  uint8_t      *counts          = all_counts + (ptrdiff_t)'a';
   while (!sv_is_empty(input)) {
     StrView line   = sv_split_line(&input);
     StrView chksum = {0};
@@ -50,9 +51,7 @@ static struct Result
     line.end -= 11;
     // Now we count the occurrences.
     memset(counts, 0, 26);
-    for (char *c = line.start; c < line.end; ++c) {
-      if (*c != '-') ++counts[*c - 'a'];
-    }
+    for (char *c = line.start; c < line.end; ++c) ++counts[*c - 'a'];
     // Check if this line is valid. First ensure the checksum letters are sorted per
     // counts.
     bool valid = true;
