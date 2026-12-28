@@ -420,10 +420,10 @@ static void teardown(void)
 
 static void t_check_hash()
 {
-  REQUIRE(hash_dir('L') == 0);
+  REQUIRE(hash_dir('U') == 0);
   REQUIRE(hash_dir('D') == 1);
   REQUIRE(hash_dir('R') == 2);
-  REQUIRE(hash_dir('U') == 3);
+  REQUIRE(hash_dir('L') == 3);
 }
 
 static char EXAMPLE[] =
