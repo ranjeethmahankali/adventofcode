@@ -34,6 +34,10 @@
 //   -DNDEBUG                 Compile only. Turns every assert() into a no-op, in both
 //                            binaries, so asserts cost nothing in hot paths (-O3 alone
 //                            does not do this). REQUIRE is unaffected and always checks.
+//   -isystem c/deps          Compile only. Third-party headers, included by their path in
+//                            that folder: #include <simde/x86/sse2.h>. -isystem rather
+//                            than -I silences warnings from inside them. Changes to
+//                            these headers don't trigger a rebuild.
 //   -mpopcnt                 Compile only, x86-64 only. Lets the popcount builtins use the
 //                            popcnt instruction; without it GCC calls a slow library
 //                            function. ARM compilers reject the flag and don't need it.
@@ -50,6 +54,7 @@
 //   compile_commands.json         For clangd.
 #define SELF "c/nob.c"
 #define SRC_DIR "c/src"
+#define DEPS_DIR "c/deps"
 #define BUILD_DIR "build"
 
 // nob.h's own MSVC rebuild command has no /Fo, so cl.exe drops nob.obj into the current
@@ -166,6 +171,7 @@ static void compile_cmd(Nob_Cmd *cmd, const char *src)
   // /utf-8                    Read the sources as UTF-8 and keep string literals UTF-8.
   //                           Without it, a source file with no BOM is read in the
   //                           system's ANSI code page, which can mangle "µs".
+  // /external:I, /external:W0 The -isystem counterpart. Needs Visual Studio 2019 16.10.
   // /std:c11 also turns on the conforming preprocessor.
   nob_cmd_append(cmd,
                  "cl.exe",
@@ -180,11 +186,24 @@ static void compile_cmd(Nob_Cmd *cmd, const char *src)
                  "/DNDEBUG",
                  "/D_CRT_SECURE_NO_WARNINGS",
                  "/I",
-                 SRC_DIR);
+                 SRC_DIR,
+                 "/external:W0",
+                 "/external:I",
+                 DEPS_DIR);
   nob_cmd_append(cmd, "/c", src, nob_temp_sprintf("/Fo:%s", obj_path(src)));
 #else
-  nob_cmd_append(
-    cmd, "cc", "-std=c11", "-Wall", "-Wextra", "-O3", "-flto", "-DNDEBUG", "-I", SRC_DIR);
+  nob_cmd_append(cmd,
+                 "cc",
+                 "-std=c11",
+                 "-Wall",
+                 "-Wextra",
+                 "-O3",
+                 "-flto",
+                 "-DNDEBUG",
+                 "-I",
+                 SRC_DIR,
+                 "-isystem",
+                 DEPS_DIR);
 #if defined(__x86_64__)
   nob_cmd_append(cmd, "-mpopcnt");
 #endif

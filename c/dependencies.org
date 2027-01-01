@@ -1,0 +1,6 @@
+#+title: Dependencies
+
+| Name  | Link                                     | Version |
+|-------+------------------------------------------+---------|
+| nob.h | https://github.com/tsoding/nob.h         |  3.10.1 |
+| SIMDe | https://github.com/simd-everywhere/simde |   0.8.4 |
