@@ -41,60 +41,94 @@ static inline bool has_abba(StrView sv)
   return false;
 }
 
-static uint32_t part_1(char *input_str)
+typedef union
 {
-  StrView  input = sv_trim(sv_from_str(input_str));
-  uint32_t count = 0;
+  uint32_t letters[26];
+  uint64_t blocks[13];
+} BitSet;
+
+static inline void find_aba(StrView sv, BitSet *bset)
+{
+  char *end = sv.end - 2;
+  for (char *c = sv.start; c < end; ++c) {
+    if (c[0] == c[2] && c[0] != c[1]) bset->letters[c[0] - 'a'] |= 1u << (c[1] - 'a');
+  }
+}
+
+static inline void find_bab(StrView sv, BitSet *bset)
+{
+  char *end = sv.end - 2;
+  for (char *c = sv.start; c < end; ++c) {
+    if (c[0] == c[2] && c[0] != c[1]) bset->letters[c[1] - 'a'] |= 1u << (c[0] - 'a');
+  }
+}
+
+static struct Result
+{
+  uint32_t part_1;
+  uint32_t part_2;
+} solve(char *input_str)
+{
+  StrView       input  = sv_trim(sv_from_str(input_str));
+  struct Result result = {0};
   while (!sv_is_empty(input)) {
-    StrView line        = sv_split_line(&input);
-    bool    has_outside = false, has_inside = false;
+    BitSet  aba_outside = {0}, bab_inside = {0};
+    StrView line             = sv_split_line(&input);
+    bool    has_abba_outside = false, has_abba_inside = false;
     while (!sv_is_empty(line)) {
       StrView outside = sv_split_at_delim(&line, '[');
       if (sv_is_empty(outside))
         continue;
-      else
-        has_outside |= has_abba(outside);
+      else {
+        has_abba_outside |= has_abba(outside);
+        find_aba(outside, &aba_outside);
+      }
       StrView inside = sv_split_at_delim(&line, ']');
       if (sv_is_empty(inside))
         continue;
-      else
-        has_inside |= has_abba(inside);
+      else {
+        has_abba_inside |= has_abba(inside);
+        find_bab(inside, &bab_inside);
+      }
     }
-    if (has_outside && !has_inside) ++count;
+    if (has_abba_outside && !has_abba_inside) ++result.part_1;
+    for (size_t i = 0; i < ARRAY_LEN(aba_outside.blocks); ++i) {
+      if (aba_outside.blocks[i] & bab_inside.blocks[i]) {
+        ++result.part_2;
+        break;
+      }
+    }
   }
-  return count;
+  return result;
 }
 
-/* static inline uint16_t find_aba(StrView sv) { */
-
-/* } */
-
-/* static uint32_t part_2(char *input_str) */
-/* { */
-/*   uint32_t inside[26] = {0}, outside[26] = {0}; */
-/* } */
-
-static void t_part_1(void)
+static void t_solve(void)
 {
-  REQUIRE(1 == part_1("abba[mnop]qrst"));
-  REQUIRE(0 == part_1("abcd[bddb]xyyx"));
-  REQUIRE(0 == part_1("aaaa[qwer]tyui"));
-  REQUIRE(1 == part_1("ioxxoj[asdfgh]zxcvbn"));
-  REQUIRE(110 == part_1(INPUT));
+  REQUIRE(1 == solve("abba[mnop]qrst").part_1);
+  REQUIRE(0 == solve("abcd[bddb]xyyx").part_1);
+  REQUIRE(0 == solve("aaaa[qwer]tyui").part_1);
+  REQUIRE(1 == solve("ioxxoj[asdfgh]zxcvbn").part_1);
+  REQUIRE(1 == solve("aba[bab]xyz").part_2);
+  REQUIRE(0 == solve("xyx[xyx]xyx").part_2);
+  REQUIRE(1 == solve("aaa[kek]eke").part_2);
+  REQUIRE(1 == solve("zazbz[bzb]cdb").part_2);
+  struct Result const result = solve(INPUT);
+  REQUIRE(110 == result.part_1);
+  REQUIRE(242 == result.part_2);
 }
 
-static void b_part_1(void)
+static void b_solve(void)
 {
-  uint32_t const answer = part_1(INPUT);
+  struct Result const answer = solve(INPUT);
   black_box(&answer);
 }
 
 static Case const TESTS[] = {
-  {"part_1", t_part_1},
+  {"solve", t_solve},
 };
 
 static Case const BENCHES[] = {
-  {"part_1", b_part_1},
+  {"solve", b_solve},
 };
 
 static void setup(void)
