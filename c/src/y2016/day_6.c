@@ -70,13 +70,15 @@ static void solve(char *input,
     REQUIRE(pass_len <= MAX_OUTPUT);
     n_lines = total_len / (pass_len + 1);
   }
-  uint64_t const mask                   = 0xffffffffffffffff >> (64 - pass_len * 8);
-  uint32_t       counts[26][MAX_OUTPUT] = {0};
+  uint32_t counts[MAX_OUTPUT][26] = {0};
   for (size_t i = 0; i < n_lines; ++i, input += pass_len + 1) {
     uint64_t block = 0;
     memcpy(&block, input, MAX_OUTPUT);
-    block -= ((uint64_t)'a' * 0x0101010101010101) & mask;
-    for (size_t j = 0; j < pass_len; ++j) ++counts[(block >> (j * 8)) & 0xff][j];
+    block -= ((uint64_t)'a' * 0x0101010101010101);
+    for (size_t j = 0; j < pass_len; ++j) {
+      ++counts[j][block & 0xff];
+      block >>= 8;
+    }
   }
   uint32_t high_counts[MAX_OUTPUT] = {0}, low_counts[MAX_OUTPUT] = {0};
   memset(hi_output, 0xff, pass_len);
@@ -85,7 +87,7 @@ static void solve(char *input,
   memset(high_counts, 0, sizeof(high_counts));
   for (size_t i = 0; i < 26; ++i) {
     for (size_t j = 0; j < pass_len; ++j) {
-      uint32_t const count = counts[i][j];
+      uint32_t const count = counts[j][i];
       if (count > high_counts[j]) {
         high_counts[j] = count;
         hi_output[j]   = 'a' + (uint8_t)i;
