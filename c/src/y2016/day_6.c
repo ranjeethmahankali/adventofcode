@@ -8,9 +8,10 @@
 
 #define MAX_OUTPUT 16
 
-static void part_1(char *input, char output[MAX_OUTPUT])
+static void solve(char *input, char hi_output[MAX_OUTPUT], char lo_output[MAX_OUTPUT])
 {
-  memset(output, 0, MAX_OUTPUT);
+  memset(hi_output, 0, MAX_OUTPUT);
+  memset(lo_output, 0, MAX_OUTPUT);
   size_t pass_len = 0, total_len = strlen(input), n_lines = 0;
   {
     char *line_end = memchr(input, '\n', 2 * MAX_OUTPUT);
@@ -29,14 +30,21 @@ static void part_1(char *input, char output[MAX_OUTPUT])
     }
     ++input;  // Skip the new line.
   }
-  uint32_t best_counts[MAX_OUTPUT] = {0};
-  memset(output, 'a', pass_len);
-  memcpy(best_counts, counts[0], 26);
-  for (size_t i = 1; i < 26; ++i) {
+  uint32_t high_counts[MAX_OUTPUT] = {0}, low_counts[MAX_OUTPUT] = {0};
+  memset(hi_output, 0xff, pass_len);
+  memset(lo_output, 0xff, pass_len);
+  memset(low_counts, 0xff, sizeof(low_counts));
+  memset(high_counts, 0, sizeof(high_counts));
+  for (size_t i = 0; i < 26; ++i) {
     for (size_t j = 0; j < pass_len; ++j) {
-      if (counts[i][j] > best_counts[j]) {
-        best_counts[j] = counts[i][j];
-        output[j]      = 'a' + (uint8_t)i;
+      uint32_t const count = counts[i][j];
+      if (count > high_counts[j]) {
+        high_counts[j] = count;
+        hi_output[j]   = 'a' + (uint8_t)i;
+      }
+      if (count < low_counts[j] && count > 0) {
+        low_counts[j] = count;
+        lo_output[j]  = 'a' + (uint8_t)i;
       }
     }
   }
@@ -44,10 +52,10 @@ static void part_1(char *input, char output[MAX_OUTPUT])
 
 static char *INPUT = NULL;  // Read by setup, freed by teardown.
 
-static void t_part_1(void)
+static void t_solve(void)
 {
-  char output[MAX_OUTPUT] = {0};
-  part_1(
+  char hi_output[MAX_OUTPUT] = {0}, lo_output[MAX_OUTPUT] = {0};
+  solve(
     "eedadn\n"
     "drvtee\n"
     "eandsr\n"
@@ -64,25 +72,29 @@ static void t_part_1(void)
     "vrdear\n"
     "dvrsen\n"
     "enarar\n",
-    output);
-  REQUIRE(strcmp(output, "easter") == 0);
-  part_1(INPUT, output);
-  REQUIRE(strcmp(output, "easter") == 0);
+    hi_output,
+    lo_output);
+  REQUIRE(strcmp(hi_output, "easter") == 0);
+  REQUIRE(strcmp(lo_output, "advent") == 0);
+  solve(INPUT, hi_output, lo_output);
+  REQUIRE(strcmp(hi_output, "bjosfbce") == 0);
+  REQUIRE(strcmp(lo_output, "veqfxzfx") == 0);
 }
 
-static void b_part_1(void)
+static void b_solve(void)
 {
-  char output[MAX_OUTPUT] = {0};
-  part_1(INPUT, output);
-  black_box(output);
+  char high_output[MAX_OUTPUT] = {0}, low_output[MAX_OUTPUT] = {0};
+  solve(INPUT, high_output, low_output);
+  black_box(high_output);
+  black_box(low_output);
 }
 
 static Case const TESTS[] = {
-  {"part_1", t_part_1},
+  {"solve", t_solve},
 };
 
 static Case const BENCHES[] = {
-  {"part_1", b_part_1},
+  {"solve", b_solve},
 };
 
 static void setup(void)
