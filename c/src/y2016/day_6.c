@@ -1,4 +1,51 @@
 // clang-format off
+/**
+--- Day 6: Signals and Noise ---
+
+Something is jamming your communications with Santa. Fortunately, your signal is only partially jammed, and protocol in situations like
+this is to switch to a simple repetition code to get the message through.
+
+In this model, the same message is sent repeatedly. You've recorded the repeating message signal (your puzzle input), but the data seems
+quite corrupted - almost too badly to recover. Almost.
+
+All you need to do is figure out which character is most frequent for each position. For example, suppose you had recorded the following
+messages:
+
+eedadn
+drvtee
+eandsr
+raavrd
+atevrs
+tsrnev
+sdttsa
+rasrtv
+nssdts
+ntnada
+svetve
+tesnvt
+vntsnd
+vrdear
+dvrsen
+enarar
+
+The most common character in the first column is e; in the second, a; in the third, s, and so on. Combining these characters returns the
+error-corrected message, easter.
+
+Given the recording in your puzzle input, what is the error-corrected version of the message being sent?
+
+--- Part Two ---
+
+Of course, that would be the message - if you hadn't agreed to use a modified repetition code instead.
+
+In this modified code, the sender instead transmits what looks like random data, but for each character, the character they actually want
+to send is slightly less likely than the others. Even after signal-jamming noise, you can look at the letter distributions in each column and
+choose the least common letter to reconstruct the original message.
+
+In the above example, the least common character in the first column is a; in the second, d, and so on. Repeating this process for the
+remaining characters produces the original message, advent.
+
+Given the recording in your puzzle input and this new decoding methodology, what is the original message that Santa is trying to send?
+*/
 // clang-format on
 
 #include <harness.h>
@@ -6,9 +53,11 @@
 #include <string.h>
 #include <util.h>
 
-#define MAX_OUTPUT 16
+#define MAX_OUTPUT 8
 
-static void solve(char *input, char hi_output[MAX_OUTPUT], char lo_output[MAX_OUTPUT])
+static void solve(char *input,
+                  char  hi_output[MAX_OUTPUT + 1],
+                  char  lo_output[MAX_OUTPUT + 1])
 {
   memset(hi_output, 0, MAX_OUTPUT);
   memset(lo_output, 0, MAX_OUTPUT);
@@ -18,17 +67,16 @@ static void solve(char *input, char hi_output[MAX_OUTPUT], char lo_output[MAX_OU
     REQUIRE(line_end != NULL);
     pass_len = (size_t)(line_end - input);
     REQUIRE((total_len % (pass_len + 1)) == 0);
+    REQUIRE(pass_len <= MAX_OUTPUT);
     n_lines = total_len / (pass_len + 1);
   }
-  uint32_t counts[26][MAX_OUTPUT] = {0};
-  for (size_t i = 0; i < n_lines; ++i) {
-    char  *end = input + pass_len;
-    size_t pos = 0;
-    while (input != end) {
-      char const c = *(input++);
-      ++counts[(c - 'a')][pos++];
-    }
-    ++input;  // Skip the new line.
+  uint64_t const mask                   = 0xffffffffffffffff >> (64 - pass_len * 8);
+  uint32_t       counts[26][MAX_OUTPUT] = {0};
+  for (size_t i = 0; i < n_lines; ++i, input += pass_len + 1) {
+    uint64_t block = 0;
+    memcpy(&block, input, MAX_OUTPUT);
+    block -= ((uint64_t)'a' * 0x0101010101010101) & mask;
+    for (size_t j = 0; j < pass_len; ++j) ++counts[(block >> (j * 8)) & 0xff][j];
   }
   uint32_t high_counts[MAX_OUTPUT] = {0}, low_counts[MAX_OUTPUT] = {0};
   memset(hi_output, 0xff, pass_len);
@@ -54,7 +102,7 @@ static char *INPUT = NULL;  // Read by setup, freed by teardown.
 
 static void t_solve(void)
 {
-  char hi_output[MAX_OUTPUT] = {0}, lo_output[MAX_OUTPUT] = {0};
+  char hi_output[MAX_OUTPUT + 1] = {0}, lo_output[MAX_OUTPUT + 1] = {0};
   solve(
     "eedadn\n"
     "drvtee\n"
@@ -83,7 +131,7 @@ static void t_solve(void)
 
 static void b_solve(void)
 {
-  char high_output[MAX_OUTPUT] = {0}, low_output[MAX_OUTPUT] = {0};
+  char high_output[MAX_OUTPUT + 1] = {0}, low_output[MAX_OUTPUT + 1] = {0};
   solve(INPUT, high_output, low_output);
   black_box(high_output);
   black_box(low_output);
